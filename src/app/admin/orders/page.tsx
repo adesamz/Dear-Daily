@@ -30,7 +30,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const qs = (p: number) => { const u = new URLSearchParams(Object.entries(sp).filter(([, v]) => typeof v === "string") as [string, string][]); u.set("page", String(p)); return `?${u}`; };
   return (
     <>
-      <PageHeader title="Orders" description={`${count ?? 0} orders`} actions={viewer.permissions.has("reports.export") && <Button asChild size="sm" variant="outline"><a href={`/api/admin/export?type=orders`}>Export CSV</a></Button>} />
+      <PageHeader title="Orders" description={`${count ?? 0} orders`} actions={viewer.permissions.has("reports.export") && <Button asChild size="sm" variant="outline"><a download href={`/api/admin/export?type=orders`}>Export CSV</a></Button>} />
       <FilterBar>
         <input name="q" defaultValue={one(sp.q)} placeholder="Order no., name, email, phone" className="field !w-72 !py-2 text-sm" aria-label="Search orders" />
         <select name="status" defaultValue={status ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Fulfilment status"><option value="">All statuses</option><option value="to_fulfil">To fulfil</option>{FULFIL.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select>

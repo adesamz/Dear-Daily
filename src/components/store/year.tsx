@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
 
-/** Current year, computed in the browser (avoids a build-time timestamp in prerendered HTML). */
+import { useSyncExternalStore } from "react";
+
+const noop = () => () => {};
+
+/** Current year, rendered on the client only (avoids reading the clock during prerendering). */
 export function Year() {
-  const [year, setYear] = useState<number | null>(null);
-  useEffect(() => setYear(new Date().getFullYear()), []);
+  const year = useSyncExternalStore(noop, () => new Date().getFullYear(), () => null);
   return <span>{year ?? ""}</span>;
 }

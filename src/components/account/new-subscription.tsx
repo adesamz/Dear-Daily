@@ -14,7 +14,7 @@ export function NewSubscription({ options, addresses }: { options: { variant_id:
   const [qty, setQty] = useState<Record<string, number>>({});
   const [frequency, setFrequency] = useState<"weekly" | "biweekly" | "monthly">("weekly");
   const [address, setAddress] = useState(addresses[0]?.id ?? "");
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const [tomorrow] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
   const [date, setDate] = useState(tomorrow);
   const items = Object.entries(qty).filter(([, q]) => q > 0).map(([variant_id, quantity]) => ({ variant_id, quantity }));
   const est = items.reduce((s, i) => s + (options.find((o) => o.variant_id === i.variant_id)?.price_minor ?? 0) * i.quantity, 0);

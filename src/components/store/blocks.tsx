@@ -340,6 +340,7 @@ function Video({ d }: { d: Record<string, unknown> }) {
 
 function Testimonials({ d }: { d: Record<string, unknown> }) {
   // Must contain genuine, attributable customer feedback entered by the business (never fabricated).
+  if (d.verified_genuine !== true) return null; // set only via the admin editor confirmation
   const items = ((d.items as { quote: string; name: string; source?: string }[]) ?? []).filter((x) => x.quote && x.name);
   if (!items.length) return null;
   return (

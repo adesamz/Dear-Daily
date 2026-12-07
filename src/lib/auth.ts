@@ -67,7 +67,8 @@ export async function requirePermission(permission: Permission, next = "/admin")
 /** Throwing variant for server actions / route handlers. */
 export async function assertPermission(permission: Permission) {
   const viewer = await getViewer();
-  if (!viewer || !viewer.permissions.has(permission)) {
+  // needsMfa: defence in depth — the database already withholds staff permissions from aal1 sessions.
+  if (!viewer || viewer.needsMfa || !viewer.permissions.has(permission)) {
     throw new AuthorizationError(permission);
   }
   return viewer;

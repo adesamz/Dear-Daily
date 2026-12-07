@@ -1,7 +1,6 @@
 -- DEVELOPMENT-ONLY seed data. Applied by `supabase db reset` locally. NEVER run against production.
 -- Prices are illustrative development prices, not actual business prices. All products are flagged is_demo.
 
-update public.site_settings set value = jsonb_set(value, '{require_admin_mfa}', 'false') where key = 'security';
 update public.site_settings set value = jsonb_build_object('enabled', true, 'messages', jsonb_build_array(
   'Freshly cultured in small batches', 'Lagos delivery — development preview')) where key = 'announcement';
 update public.site_settings set value = value || jsonb_build_object('email', 'hello@cultured.test', 'phone', '+2348000000000',

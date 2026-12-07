@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
-import { getCart, priceItems, clearCart, resolveCart, type Quote } from "@/lib/cart";
+import { getCart, clearCart, resolveCart, type Quote } from "@/lib/cart";
 import { getViewer } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";

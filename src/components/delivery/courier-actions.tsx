@@ -9,11 +9,14 @@ import { Button } from "@/components/ui/button";
 export function CourierActions({ deliveryId, status, fulfilmentStatus }: { deliveryId: string; status: string; fulfilmentStatus: string }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(courierUpdateAction, null);
-  const [mode, setMode] = useState<"none" | "delivered" | "failed">("none");
+  // The chosen sub-form closes after a successful update: it stays open only while no newer success exists.
+  const [chosen, setChosen] = useState<{ mode: "none" | "delivered" | "failed"; at: typeof state }>({ mode: "none", at: null });
+  const mode = state?.ok && state !== chosen.at ? "none" : chosen.mode;
+  const setMode = (m: "none" | "delivered" | "failed") => setChosen({ mode: m, at: state });
   useEffect(() => {
     if (!state) return;
     (state.ok ? toast.success : toast.error)(state.message);
-    if (state.ok) { setMode("none"); router.refresh(); }
+    if (state.ok) router.refresh();
   }, [state, router]);
   if (["delivered", "returned", "cancelled"].includes(status)) return <p className="rounded-2xl bg-sage-100 p-4 text-center font-semibold text-[var(--color-success)]">Completed</p>;
   const simple = (act: string, label: string) => (

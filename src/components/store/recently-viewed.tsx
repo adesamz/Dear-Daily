@@ -2,19 +2,38 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 type Item = { slug: string; name: string; image: string | null };
 const KEY = "cultured:recent";
 
+function parse(raw: string): Item[] {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((i) => i && typeof i.slug === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function readStorage() {
+  try {
+    return localStorage.getItem(KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+function subscribe(cb: () => void) {
+  window.addEventListener("storage", cb);
+  return () => window.removeEventListener("storage", cb);
+}
+
 export function RecentlyViewed({ current }: { current: Item }) {
-  const [items, setItems] = useState<Item[]>([]);
+  const raw = useSyncExternalStore(subscribe, readStorage, () => "[]");
+  const items = useMemo(() => parse(raw).filter((i) => i.slug !== current.slug).slice(0, 8), [raw, current.slug]);
   useEffect(() => {
     try {
-      const prev: Item[] = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-      const others = prev.filter((i) => i && i.slug !== current.slug).slice(0, 8);
-      setItems(others);
-      localStorage.setItem(KEY, JSON.stringify([current, ...others].slice(0, 9)));
+      const prev = parse(localStorage.getItem(KEY) ?? "[]").filter((i) => i.slug !== current.slug);
+      localStorage.setItem(KEY, JSON.stringify([current, ...prev].slice(0, 9)));
     } catch {
       /* storage unavailable */
     }

@@ -32,3 +32,10 @@ export function safeNextPath(next: string | null | undefined, fallback = "/accou
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
 }
+
+/** Add whole days to a YYYY-MM-DD date string (calendar arithmetic, timezone-free). */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
