@@ -1,35 +1,25 @@
 import Link from "next/link";
-import { MapPin, Clock, ChevronRight } from "lucide-react";
 import { myDeliveries } from "@/lib/delivery";
-import { formatDate, lagosToday } from "@/lib/utils";
-import { StatusBadge } from "@/components/common/status-badge";
+import { lagosToday } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
-export default async function DeliveryHome({ searchParams }: PageProps<"/delivery">) {
-  const sp = await searchParams;
-  const showDone = sp.done === "1";
-  const list = await myDeliveries(showDone);
+export default async function DeliveryHome() {
+  const list = await myDeliveries(false);
   const today = lagosToday();
+  const todays = list.filter((d) => d.scheduled_date === today);
+  const stats = [
+    { label: "Today", value: todays.length },
+    { label: "Out for delivery", value: list.filter((d) => d.status === "out_for_delivery").length },
+    { label: "To collect", value: list.filter((d) => ["assigned", "pending"].includes(d.status)).length },
+  ];
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl">{showDone ? "All my deliveries" : "My deliveries"}</h1>
-        <Link className="text-sm font-semibold text-plum underline" href={showDone ? "/delivery" : "/delivery?done=1"}>{showDone ? "Active only" : "Include completed"}</Link>
-      </div>
-      {list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-ink-muted ring-1 ring-border">No deliveries assigned right now.</p>}
-      <ul className="space-y-3">
-        {list.map((d) => (
-          <li key={d.delivery_id}>
-            <Link href={`/delivery/${d.delivery_id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-border active:bg-blush">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="font-semibold text-plum">{d.order_number}</span><StatusBadge status={d.status} /></div>
-                <p className="mt-1 truncate text-sm"><MapPin className="mr-1 inline size-3.5" aria-hidden />{d.address ? `${d.address.street}, ${d.address.city}` : "Pickup"}</p>
-                <p className="text-xs text-ink-muted"><Clock className="mr-1 inline size-3" aria-hidden />{d.scheduled_date ? (d.scheduled_date === today ? "Today" : formatDate(d.scheduled_date)) : "Unscheduled"}{d.slot_label ? ` · ${d.slot_label}` : ""}</p>
-              </div>
-              <ChevronRight className="size-5 text-ink-muted" aria-hidden />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-6">
+      <h1 className="font-display text-3xl">Today&apos;s run</h1>
+      <dl className="grid grid-cols-3 gap-3">
+        {stats.map((s) => <div key={s.label} className="rounded-2xl bg-white p-4 text-center ring-1 ring-border"><dt className="text-xs text-ink-muted">{s.label}</dt><dd className="font-display text-3xl text-plum">{s.value}</dd></div>)}
+      </dl>
+      <Button asChild size="lg" className="w-full"><Link href="/delivery/assignments">View my assignments ({list.length})</Link></Button>
+      <p className="text-center text-xs text-ink-muted">You only see deliveries assigned to you. Never hand over an order marked unpaid.</p>
     </div>
   );
 }

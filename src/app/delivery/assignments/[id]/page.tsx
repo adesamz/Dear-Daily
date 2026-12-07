@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { CourierActions } from "@/components/delivery/courier-actions";
 import { Button } from "@/components/ui/button";
 
-export default async function DeliveryDetail({ params }: PageProps<"/delivery/[id]">) {
+export default async function DeliveryDetail({ params }: PageProps<"/delivery/assignments/[id]">) {
   const { id } = await params;
   const d = (await myDeliveries(true)).find((x) => x.delivery_id === id);
   if (!d) notFound();
@@ -15,7 +15,7 @@ export default async function DeliveryDetail({ params }: PageProps<"/delivery/[i
   const wa = d.phone.replace(/[^\d]/g, "");
   return (
     <div className="space-y-5">
-      <Link href="/delivery" className="text-sm text-ink-muted">← Back</Link>
+      <Link href="/delivery/assignments" className="text-sm text-ink-muted">← Back</Link>
       <div className="flex items-center gap-2"><h1 className="font-display text-3xl">{d.order_number}</h1><StatusBadge status={d.status} /></div>
       <section className="space-y-2 rounded-2xl bg-white p-5 ring-1 ring-border">
         <p className="text-lg font-semibold text-plum">{d.recipient}</p>

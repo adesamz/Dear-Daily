@@ -17,7 +17,7 @@ type Tracked = {
   history: { status: string; kind: string; at: string }[] | null;
 };
 
-const STEPS = ["pending_payment", "confirmed", "preparing", "ready", "out_for_delivery", "delivered"];
+const STEPS = ["pending_payment", "payment_confirmed", "preparing", "packed", "ready", "out_for_delivery", "delivered"];
 
 async function Result({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
@@ -36,16 +36,16 @@ async function Result({ searchParams }: { searchParams: Promise<Record<string, s
   const t = data as Tracked | null;
   if (!t) return <p role="alert" className="mt-8 rounded-2xl bg-white p-6 ring-1 ring-border">We couldn&apos;t find an order matching those details. Check the order number and email and try again.</p>;
   const steps = t.fulfilment_method === "pickup" ? STEPS.filter((s) => s !== "out_for_delivery") : STEPS;
-  const current = t.fulfilment_status === "ready_for_pickup" ? "ready" : t.fulfilment_status;
+  const current = ["ready_for_pickup", "ready_for_dispatch"].includes(t.fulfilment_status) ? "ready" : t.fulfilment_status === "failed_delivery" ? "out_for_delivery" : t.fulfilment_status;
   const idx = steps.indexOf(current);
   return (
     <section className="mt-10 rounded-[2rem] bg-white p-6 ring-1 ring-border sm:p-10" aria-labelledby="tr-h">
       <h2 id="tr-h" className="font-display text-2xl text-plum">Order {t.order_number}</h2>
       <p className="mt-1 text-sm text-ink-muted">Placed {formatDateTime(t.placed_at)} · {formatMoney(t.total_minor)} · Payment {humanize(t.payment_status)}</p>
-      {["cancelled", "returned", "delivery_failed"].includes(t.fulfilment_status) ? (
+      {["cancelled", "returned", "refunded"].includes(t.fulfilment_status) ? (
         <p className="mt-6 rounded-xl bg-[#fde8e6] p-4 text-[var(--color-danger)]">Status: {humanize(t.fulfilment_status)}. Contact us if you have questions.</p>
       ) : (
-        <ol className="mt-8 grid gap-4 sm:grid-cols-6">
+        <ol className="mt-8 grid gap-4 sm:grid-cols-7">
           {steps.map((s, i) => (
             <li key={s} className="flex items-center gap-3 sm:flex-col sm:text-center">
               <span className={cn("grid size-9 place-items-center rounded-full border-2", i <= idx ? "border-sage bg-sage text-white" : "border-border-strong text-ink-muted")} aria-hidden>{i <= idx ? <Check className="size-4" /> : i + 1}</span>

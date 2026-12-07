@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/account/subscriptions", label: "Subscriptions" },
   { href: "/account/addresses", label: "Addresses" },
   { href: "/account/wishlist", label: "Wishlist" },
+  { href: "/account/support", label: "Support" },
   { href: "/account/profile", label: "Profile & privacy" },
 ];
 
