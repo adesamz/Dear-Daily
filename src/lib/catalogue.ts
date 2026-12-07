@@ -40,6 +40,7 @@ export type ProductSummary = {
   images: ProductImage[];
   attributes: { attribute: string; attribute_slug: string; value: string; slug: string; swatch_color: string | null }[];
   tags: string[];
+  bundle_config: { mode: "fixed" | "pick"; pick_count?: number; eligible_variant_ids?: string[]; eligible_category_id?: string } | null;
 };
 
 export type ProductDetail = ProductSummary & {
@@ -54,7 +55,6 @@ export type ProductDetail = ProductSummary & {
   max_order_qty: number | null;
   content_sections: { title: string; body: string }[];
   seo: { title?: string; description?: string; image?: string };
-  bundle_config: { mode: "fixed" | "pick"; pick_count?: number; eligible_variant_ids?: string[]; eligible_category_id?: string } | null;
   bundle_components: { variant_id: string; quantity: number; label: string }[];
   araf_eligible: boolean;
   subscription_eligible: boolean;
@@ -62,9 +62,9 @@ export type ProductDetail = ProductSummary & {
 };
 
 const SUMMARY_SELECT = `
-  id, slug, name, short_description, product_type, is_featured, featured_position, is_demo, published_at, created_at, tags,
+  id, slug, name, short_description, product_type, bundle_config, is_featured, featured_position, is_demo, published_at, created_at, tags,
   category:categories(id, name, slug),
-  variants:product_variants(id, name, sku, price_minor, compare_at_price_minor, position, track_inventory, is_active,
+  variants:product_variants!product_variants_product_id_fkey(id, name, sku, price_minor, compare_at_price_minor, position, track_inventory, is_active,
     variant_attribute_values(attribute_values(value, slug, product_attributes(name)))),
   images:product_images(id, url, alt, position, is_featured, is_placeholder),
   product_attribute_values(attribute_values(value, slug, swatch_color, product_attributes(name, slug)))
@@ -232,8 +232,8 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
   const { data, error } = await sb
     .from("products")
     .select(`${SUMMARY_SELECT}, description, ingredients, allergens, nutrition, storage_instructions, shelf_life,
-      requires_cold_chain, min_order_qty, max_order_qty, content_sections, seo, bundle_config, araf_eligible, subscription_eligible,
-      bundle_components(variant_id, quantity, product_variants(name, products(name))),
+      requires_cold_chain, min_order_qty, max_order_qty, content_sections, seo, araf_eligible, subscription_eligible,
+      bundle_components(variant_id, quantity, product_variants(name, products!product_variants_product_id_fkey(name))),
       reviews(id, author_name, rating, title, body, created_at, status)`)
     .eq("slug", slug)
     .eq("status", "active")

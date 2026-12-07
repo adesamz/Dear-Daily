@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="family bundle (placeholder artwork)"><defs><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9AA6E0" stop-opacity=".7"/><stop offset=".5" stop-color="#3E4A8C" stop-opacity="0"/></radialGradient></defs><rect width="600" height="600" fill="#E9F0DA"/>
+  <g transform="translate(-190 60) scale(.62) translate(190 150)">
+  <ellipse cx="300" cy="479" rx="136.4" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip14"><rect x="200" y="235" width="200" height="220" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip14)">
+    <rect x="190" y="265" width="220" height="270" fill="#FBF8F2"/>
+    <path d="M190 315 C 250 285, 310 345, 410 305 L 410 345 C 330 385, 260 335, 190 365Z" fill="#E6DFD2" opacity=".85"/>
+    <path d="M190 405 C 270 375, 340 435, 410 395 L 410 425 C 320 455, 260 415, 190 445Z" fill="#E6DFD2" opacity=".55"/>
+    <path d="M190 267 C 240 251, 300 281, 410 261 L 410 285 L 190 285Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="208" y="247" width="14" height="180" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="182" y="165" width="236" height="42" rx="14" fill="#43283D"/>
+  <rect x="212" y="173" width="176" height="6" rx="3" fill="#fff" opacity=".18"/></g><g transform="translate(0 60) scale(.62) translate(190 150)">
+  <ellipse cx="300" cy="479" rx="136.4" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip15"><rect x="200" y="235" width="200" height="220" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip15)">
+    <rect x="190" y="265" width="220" height="270" fill="#FBE2B0"/>
+    <path d="M190 315 C 250 285, 310 345, 410 305 L 410 345 C 330 385, 260 335, 190 365Z" fill="#F2B84B" opacity=".85"/>
+    <path d="M190 405 C 270 375, 340 435, 410 395 L 410 425 C 320 455, 260 415, 190 445Z" fill="#F2B84B" opacity=".55"/>
+    <path d="M190 267 C 240 251, 300 281, 410 261 L 410 285 L 190 285Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="208" y="247" width="14" height="180" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="182" y="165" width="236" height="42" rx="14" fill="#43283D"/>
+  <rect x="212" y="173" width="176" height="6" rx="3" fill="#fff" opacity=".18"/></g><g transform="translate(190 60) scale(.62) translate(190 150)">
+  <ellipse cx="300" cy="479" rx="136.4" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip16"><rect x="200" y="235" width="200" height="220" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip16)">
+    <rect x="190" y="265" width="220" height="270" fill="#F7F4EC"/>
+    <path d="M190 315 C 250 285, 310 345, 410 305 L 410 345 C 330 385, 260 335, 190 365Z" fill="#DCE8BE" opacity=".85"/>
+    <path d="M190 405 C 270 375, 340 435, 410 395 L 410 425 C 320 455, 260 415, 190 445Z" fill="#DCE8BE" opacity=".55"/>
+    <path d="M190 267 C 240 251, 300 281, 410 261 L 410 285 L 190 285Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="208" y="247" width="14" height="180" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="182" y="165" width="236" height="42" rx="14" fill="#43283D"/>
+  <rect x="212" y="173" width="176" height="6" rx="3" fill="#fff" opacity=".18"/></g><text x="300" y="580" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#43283D" opacity=".45">PLACEHOLDER ARTWORK</text></svg>

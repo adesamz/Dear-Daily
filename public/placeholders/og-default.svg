@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#FFF9F1"/>
+  <text x="80" y="300" font-family="Georgia, serif" font-size="110" fill="#43283D">Cultured</text>
+  <text x="84" y="380" font-family="Georgia, serif" font-style="italic" font-size="44" fill="#C65678">a little joy in every spoonful</text>
+  <g transform="translate(860 80) scale(.8)">
+  <ellipse cx="300" cy="479" rx="136.4" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip19"><rect x="200" y="235" width="200" height="220" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip19)">
+    <rect x="190" y="265" width="220" height="270" fill="#F7D4DA"/>
+    <path d="M190 315 C 250 285, 310 345, 410 305 L 410 345 C 330 385, 260 335, 190 365Z" fill="#E07A93" opacity=".85"/>
+    <path d="M190 405 C 270 375, 340 435, 410 395 L 410 425 C 320 455, 260 415, 190 445Z" fill="#E07A93" opacity=".55"/>
+    <path d="M190 267 C 240 251, 300 281, 410 261 L 410 285 L 190 285Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="190" y="195" width="220" height="270" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="208" y="247" width="14" height="180" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="182" y="165" width="236" height="42" rx="14" fill="#43283D"/>
+  <rect x="212" y="173" width="176" height="6" rx="3" fill="#fff" opacity=".18"/></g></svg>

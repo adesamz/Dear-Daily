@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated yoghurt parfait with strawberries (placeholder artwork)"><defs><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9AA6E0" stop-opacity=".7"/><stop offset=".5" stop-color="#3E4A8C" stop-opacity="0"/></radialGradient></defs>
+  <rect width="900" height="1000" fill="#EAD9CF"/><rect y="560" width="900" height="440" fill="#C8A27E"/><rect y="560" width="900" height="14" fill="#B38A63"/>
+  <path d="M0 0 H900 V420 C700 470 520 360 300 440 C160 490 60 450 0 470Z" fill="#F4E9E2"/>
+  <g transform="translate(450 620) scale(1.55) translate(-300 -330)">
+  <ellipse cx="300" cy="494" rx="148.8" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="180" y="180" width="240" height="300" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip17"><rect x="190" y="220" width="220" height="250" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip17)">
+    <rect x="180" y="250" width="240" height="300" fill="#FBF6EF"/>
+    <path d="M180 300 C 240 270, 300 330, 420 290 L 420 330 C 320 370, 250 320, 180 350Z" fill="#E07A93" opacity=".85"/>
+    <path d="M180 390 C 260 360, 330 420, 420 380 L 420 410 C 310 440, 250 400, 180 430Z" fill="#E07A93" opacity=".55"/>
+    <path d="M180 252 C 230 236, 290 266, 420 246 L 420 270 L 180 270Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="180" y="180" width="240" height="300" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="198" y="232" width="14" height="210" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="172" y="150" width="256" height="42" rx="14" fill="#43283D"/>
+  <rect x="202" y="158" width="196" height="6" rx="3" fill="#fff" opacity=".18"/></g>
+  <g transform="translate(450 330)"><g transform="translate(-40 0) scale(2.2)">
+  <path d="M0 -26 C22 -26 30 -6 22 14 C14 32 -14 32 -22 14 C-30 -6 -22 -26 0 -26Z" fill="#D8324F"/>
+  <g fill="#FCE6A6"><ellipse cx="-10" cy="-8" rx="1.6" ry="2.4"/><ellipse cx="6" cy="-12" rx="1.6" ry="2.4"/><ellipse cx="12" cy="4" rx="1.6" ry="2.4"/><ellipse cx="-4" cy="6" rx="1.6" ry="2.4"/><ellipse cx="-14" cy="10" rx="1.6" ry="2.4"/><ellipse cx="4" cy="18" rx="1.6" ry="2.4"/><ellipse cx="0" cy="-2" rx="1.6" ry="2.4"/></g>
+  <path d="M-14 -24 L-4 -30 L0 -38 L4 -30 L14 -24 L4 -24 L0 -18 L-4 -24Z" fill="#4E8A3E"/></g><g transform="translate(60 20) scale(1.8)">
+  <path d="M0 -26 C22 -26 30 -6 22 14 C14 32 -14 32 -22 14 C-30 -6 -22 -26 0 -26Z" fill="#D8324F"/>
+  <g fill="#FCE6A6"><ellipse cx="-10" cy="-8" rx="1.6" ry="2.4"/><ellipse cx="6" cy="-12" rx="1.6" ry="2.4"/><ellipse cx="12" cy="4" rx="1.6" ry="2.4"/><ellipse cx="-4" cy="6" rx="1.6" ry="2.4"/><ellipse cx="-14" cy="10" rx="1.6" ry="2.4"/><ellipse cx="4" cy="18" rx="1.6" ry="2.4"/><ellipse cx="0" cy="-2" rx="1.6" ry="2.4"/></g>
+  <path d="M-14 -24 L-4 -30 L0 -38 L4 -30 L14 -24 L4 -24 L0 -18 L-4 -24Z" fill="#4E8A3E"/></g></g>
+  <g transform="translate(720 760) scale(2.4)">
+  <path d="M0 -26 C22 -26 30 -6 22 14 C14 32 -14 32 -22 14 C-30 -6 -22 -26 0 -26Z" fill="#D8324F"/>
+  <g fill="#FCE6A6"><ellipse cx="-10" cy="-8" rx="1.6" ry="2.4"/><ellipse cx="6" cy="-12" rx="1.6" ry="2.4"/><ellipse cx="12" cy="4" rx="1.6" ry="2.4"/><ellipse cx="-4" cy="6" rx="1.6" ry="2.4"/><ellipse cx="-14" cy="10" rx="1.6" ry="2.4"/><ellipse cx="4" cy="18" rx="1.6" ry="2.4"/><ellipse cx="0" cy="-2" rx="1.6" ry="2.4"/></g>
+  <path d="M-14 -24 L-4 -30 L0 -38 L4 -30 L14 -24 L4 -24 L0 -18 L-4 -24Z" fill="#4E8A3E"/></g><g transform="translate(800 840) scale(2)">
+  <path d="M0 -26 C22 -26 30 -6 22 14 C14 32 -14 32 -22 14 C-30 -6 -22 -26 0 -26Z" fill="#D8324F"/>
+  <g fill="#FCE6A6"><ellipse cx="-10" cy="-8" rx="1.6" ry="2.4"/><ellipse cx="6" cy="-12" rx="1.6" ry="2.4"/><ellipse cx="12" cy="4" rx="1.6" ry="2.4"/><ellipse cx="-4" cy="6" rx="1.6" ry="2.4"/><ellipse cx="-14" cy="10" rx="1.6" ry="2.4"/><ellipse cx="4" cy="18" rx="1.6" ry="2.4"/><ellipse cx="0" cy="-2" rx="1.6" ry="2.4"/></g>
+  <path d="M-14 -24 L-4 -30 L0 -38 L4 -30 L14 -24 L4 -24 L0 -18 L-4 -24Z" fill="#4E8A3E"/></g><g transform="translate(180 860) scale(1.8)">
+  <path d="M0 -26 C22 -26 30 -6 22 14 C14 32 -14 32 -22 14 C-30 -6 -22 -26 0 -26Z" fill="#D8324F"/>
+  <g fill="#FCE6A6"><ellipse cx="-10" cy="-8" rx="1.6" ry="2.4"/><ellipse cx="6" cy="-12" rx="1.6" ry="2.4"/><ellipse cx="12" cy="4" rx="1.6" ry="2.4"/><ellipse cx="-4" cy="6" rx="1.6" ry="2.4"/><ellipse cx="-14" cy="10" rx="1.6" ry="2.4"/><ellipse cx="4" cy="18" rx="1.6" ry="2.4"/><ellipse cx="0" cy="-2" rx="1.6" ry="2.4"/></g>
+  <path d="M-14 -24 L-4 -30 L0 -38 L4 -30 L14 -24 L4 -24 L0 -18 L-4 -24Z" fill="#4E8A3E"/></g><g transform="translate(250 820) scale(1.6)"><circle r="15" fill="#3E4A8C"/><circle r="15" fill="url(#bb)"/>
+  <path d="M-4 -12 L0 -6 L4 -12 L2 -4 L-2 -4Z" fill="#26305E"/></g><g transform="translate(290 850) scale(1.3)"><circle r="15" fill="#3E4A8C"/><circle r="15" fill="url(#bb)"/>
+  <path d="M-4 -12 L0 -6 L4 -12 L2 -4 L-2 -4Z" fill="#26305E"/></g>
+  <text x="32" y="968" font-family="Helvetica, Arial, sans-serif" font-size="16" letter-spacing="2.5" fill="#43283D" opacity=".45">PLACEHOLDER ARTWORK — REPLACE WITH PHOTOGRAPHY</text></svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" role="img" aria-label="Brand story illustration (placeholder artwork)"><defs><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9AA6E0" stop-opacity=".7"/><stop offset=".5" stop-color="#3E4A8C" stop-opacity="0"/></radialGradient></defs>
+  <rect width="800" height="900" fill="#547A59"/><circle cx="400" cy="420" r="300" fill="#DCE8BE" opacity=".25"/>
+  <g transform="translate(100 90)">
+  <ellipse cx="300" cy="484" rx="142.6" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="185" y="190" width="230" height="280" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip18"><rect x="195" y="230" width="210" height="230" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip18)">
+    <rect x="185" y="260" width="230" height="280" fill="#F7F4EC"/>
+    <path d="M185 310 C 245 280, 305 340, 415 300 L 415 340 C 325 380, 255 330, 185 360Z" fill="#DCE8BE" opacity=".85"/>
+    <path d="M185 400 C 265 370, 335 430, 415 390 L 415 420 C 315 450, 255 410, 185 440Z" fill="#DCE8BE" opacity=".55"/>
+    <path d="M185 262 C 235 246, 295 276, 415 256 L 415 280 L 185 280Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="185" y="190" width="230" height="280" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="203" y="242" width="14" height="190" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="177" y="160" width="246" height="42" rx="14" fill="#43283D"/>
+  <rect x="207" y="168" width="186" height="6" rx="3" fill="#fff" opacity=".18"/></g><g transform="translate(620 700) scale(1.6)"><circle r="28" fill="#7A5236"/><circle r="21" fill="#FBF7EF"/></g><g transform="translate(180 720) scale(1.6) rotate(-20)"><path d="M0 -30 C26 -30 34 4 18 22 C6 34 -22 30 -24 8 C-26 -14 -18 -30 0 -30Z" fill="#F4A62A"/>
+  <path d="M-8 -22 C4 -26 14 -18 16 -8" stroke="#FFD27A" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+  <text x="32" y="868" font-family="Helvetica, Arial, sans-serif" font-size="15" letter-spacing="2.5" fill="#fff" opacity=".6">PLACEHOLDER ARTWORK</text></svg>

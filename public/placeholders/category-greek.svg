@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" role="img" aria-label="greek category (placeholder artwork)"><defs><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9AA6E0" stop-opacity=".7"/><stop offset=".5" stop-color="#3E4A8C" stop-opacity="0"/></radialGradient></defs><rect width="600" height="750" fill="#DCE8BE"/><g transform="translate(0 70)">
+  <ellipse cx="300" cy="464" rx="148.8" ry="16" fill="#43283D" opacity=".10"/>
+  <rect x="180" y="210" width="240" height="240" rx="34" fill="#ffffff" opacity=".55"/>
+  <clipPath id="jarclip7"><rect x="190" y="250" width="220" height="190" rx="26"/></clipPath>
+  <g clip-path="url(#jarclip7)">
+    <rect x="180" y="280" width="240" height="240" fill="#FBF8F2"/>
+    <path d="M180 330 C 240 300, 300 360, 420 320 L 420 360 C 320 400, 250 350, 180 380Z" fill="#E6DFD2" opacity=".85"/>
+    <path d="M180 420 C 260 390, 330 450, 420 410 L 420 440 C 310 470, 250 430, 180 460Z" fill="#E6DFD2" opacity=".55"/>
+    <path d="M180 282 C 230 266, 290 296, 420 276 L 420 300 L 180 300Z" fill="#fff" opacity=".9"/>
+  </g>
+  <rect x="180" y="210" width="240" height="240" rx="34" fill="none" stroke="#43283D" stroke-opacity=".18" stroke-width="3"/>
+  <rect x="198" y="262" width="14" height="150" rx="7" fill="#fff" opacity=".55"/>
+  <rect x="172" y="180" width="256" height="42" rx="14" fill="#43283D"/>
+  <rect x="202" y="188" width="196" height="6" rx="3" fill="#fff" opacity=".18"/><g transform="translate(150 520) scale(1.3)"><circle r="15" fill="#3E4A8C"/><circle r="15" fill="url(#bb)"/>
+  <path d="M-4 -12 L0 -6 L4 -12 L2 -4 L-2 -4Z" fill="#26305E"/></g><g transform="translate(190 545) scale(1)"><circle r="15" fill="#3E4A8C"/><circle r="15" fill="url(#bb)"/>
+  <path d="M-4 -12 L0 -6 L4 -12 L2 -4 L-2 -4Z" fill="#26305E"/></g></g><text x="300" y="728" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#43283D" opacity=".45">PLACEHOLDER ARTWORK</text></svg>
