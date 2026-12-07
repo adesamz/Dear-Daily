@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/store/page-fallback";
 import { Snowflake, Star, ShieldCheck } from "lucide-react";
 import { getAllActiveProducts, getProduct, getSiteSettings, minPrice, type ProductDetail } from "@/lib/catalogue";
 import { getAvailability } from "@/lib/availability";
@@ -79,7 +80,16 @@ async function LivePurchase({ p, pick }: { p: ProductDetail; pick?: { count: num
   );
 }
 
-export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+export default function ProductPage(props: PageProps<"/products/[slug]">) {
+  // Await params inside Suspense: required for runtime regeneration and unlisted slugs (partial prefetching).
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <ProductPageContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function ProductPageContent({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
   const [p, settings] = await Promise.all([getProduct(slug), getSiteSettings()]);
   if (!p) notFound();

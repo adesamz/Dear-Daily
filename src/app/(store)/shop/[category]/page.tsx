@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/store/page-fallback";
 import { getCategories } from "@/lib/catalogue";
 import { CatalogueListing, ListingSkeleton } from "@/components/store/catalogue-listing";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
@@ -18,7 +19,16 @@ export async function generateMetadata({ params }: PageProps<"/shop/[category]">
   return { title: seo.title ?? c.name, description: seo.description ?? c.description ?? undefined, alternates: { canonical: `/shop/${c.slug}` } };
 }
 
-export default async function CategoryPage({ params, searchParams }: PageProps<"/shop/[category]">) {
+export default function CategoryPage(props: PageProps<"/shop/[category]">) {
+  // Await params inside Suspense: required for runtime regeneration and unlisted slugs (partial prefetching).
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <CategoryPageContent params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function CategoryPageContent({ params, searchParams }: Pick<PageProps<"/shop/[category]">, "params" | "searchParams">) {
   const { category } = await params;
   const c = (await getCategories()).find((x) => x.slug === category);
   if (!c) notFound();

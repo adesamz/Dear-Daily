@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageFallback } from "@/components/store/page-fallback";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedPage } from "@/lib/catalogue";
@@ -26,7 +28,16 @@ export async function generateMetadata({ params }: PageProps<"/[page]">): Promis
   return { title: page.seo?.title ?? page.title, description: page.seo?.description ?? page.excerpt ?? undefined, alternates: { canonical: `/${page.slug}` } };
 }
 
-export default async function ContentPage({ params }: PageProps<"/[page]">) {
+export default function ContentPage(props: PageProps<"/[page]">) {
+  // Await params inside Suspense: required for runtime regeneration and unlisted slugs (partial prefetching).
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <ContentPageContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function ContentPageContent({ params }: Pick<PageProps<"/[page]">, "params">) {
   const page = await load((await params).page);
   if (!page) notFound();
   const hasHero = page.blocks[0]?.type === "hero";

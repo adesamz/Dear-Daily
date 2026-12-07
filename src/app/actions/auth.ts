@@ -30,7 +30,11 @@ export async function signInAction(_: AuthState, form: FormData): Promise<AuthSt
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Generic message: never reveal whether an account exists.
-  if (error) return { ok: false, message: error.code === "email_not_confirmed" ? "Please confirm your email address first — check your inbox." : "Incorrect email or password." };
+  if (error) {
+    if (error.code === "email_not_confirmed") return { ok: false, message: "Please confirm your email address first — check your inbox." };
+    if (error.status === 429) return { ok: false, message: "Too many sign-in attempts. Please wait a few minutes and try again." };
+    return { ok: false, message: "Incorrect email or password." };
+  }
   redirect(safeNextPath(String(form.get("next") ?? ""), "/account"));
 }
 

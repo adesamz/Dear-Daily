@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageFallback } from "@/components/store/page-fallback";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -21,7 +23,16 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   return p ? { title: p.seo?.title ?? p.title, description: p.seo?.description ?? p.excerpt ?? undefined, alternates: { canonical: `/blog/${p.slug}` } } : {};
 }
 
-export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
+export default function BlogPost(props: PageProps<"/blog/[slug]">) {
+  // Await params inside Suspense: required for runtime regeneration and unlisted slugs (partial prefetching).
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <BlogPostContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function BlogPostContent({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {
   const p = await load((await params).slug);
   if (!p) notFound();
   return (

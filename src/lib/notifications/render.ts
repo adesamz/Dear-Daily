@@ -21,7 +21,8 @@ export function templateVars(payload: Record<string, unknown>): Record<string, s
 export function render(template: string, payload: Record<string, unknown>, html = false): string {
   const vars = templateVars(payload);
   return template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, name: string) => {
-    const v = vars[name] ?? "";
+    // Own properties only: "{{constructor}}" must not resolve to Object.prototype members.
+    const v = Object.hasOwn(vars, name) ? vars[name] : "";
     return html ? escapeHtml(v) : v;
   });
 }

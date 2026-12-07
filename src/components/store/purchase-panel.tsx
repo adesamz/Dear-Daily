@@ -61,7 +61,7 @@ export function PurchasePanel({
       {variants.length > 1 && (
         <fieldset>
           <legend className="label">Size</legend>
-          <div className="flex flex-wrap gap-2" role="radiogroup">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
             {variants.map((v) => {
               const out = availability ? (availability[v.id] ?? 0) <= 0 : false;
               return (

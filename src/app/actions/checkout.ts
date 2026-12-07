@@ -36,7 +36,7 @@ const fulfilmentSchema = z.discriminatedUnion("method", [
   }),
 ]);
 
-export const checkoutSchema = z.object({
+const checkoutSchema = z.object({
   idempotencyKey: z.string().min(16).max(80),
   customer: z.object({
     full_name: z.string().trim().min(2, "Please enter your full name").max(120),

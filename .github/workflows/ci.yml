@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PAYMENT_ENVIRONMENT: test
+      ARAF_MODE: simulator
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase (applies all migrations + dev seed from scratch)
+        run: npx supabase start
+      - name: Write .env.local from the local stack (throwaway local keys, never real secrets)
+        run: |
+          npx supabase status -o env > /tmp/sb.env
+          . /tmp/sb.env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3100"
+            echo "PAYMENT_ENVIRONMENT=test"
+            echo "ARAF_MODE=simulator"
+            echo "ARAF_WEBHOOK_SECRET=ci-only-araf-simulator-secret"
+            echo "CRON_SECRET=ci-only-cron-secret-0000"
+          } > .env.local
+
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+      - name: Database integration tests
+        run: npm run test:db
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Start app
+        run: |
+          npm run start -- -p 3100 > /tmp/next.log 2>&1 &
+          npx --yes wait-on http://localhost:3100/api/health --timeout 120000
+      - name: E2E + accessibility
+        env:
+          E2E_BASE_URL: http://localhost:3100
+        run: npm run test:e2e
+      - name: Server log on failure
+        if: failure()
+        run: tail -200 /tmp/next.log || true

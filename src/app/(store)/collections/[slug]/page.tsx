@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageFallback } from "@/components/store/page-fallback";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCollectionProducts, getCollections } from "@/lib/catalogue";
@@ -13,7 +15,16 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
   return res ? { title: res.collection.name, description: res.collection.description ?? undefined, alternates: { canonical: `/collections/${res.collection.slug}` } } : {};
 }
 
-export default async function CollectionPage({ params }: PageProps<"/collections/[slug]">) {
+export default function CollectionPage(props: PageProps<"/collections/[slug]">) {
+  // Await params inside Suspense: required for runtime regeneration and unlisted slugs (partial prefetching).
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <CollectionPageContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function CollectionPageContent({ params }: Pick<PageProps<"/collections/[slug]">, "params">) {
   const res = await getCollectionProducts((await params).slug);
   if (!res) notFound();
   return (
