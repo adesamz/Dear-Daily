@@ -6,7 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:db": "vitest run tests/db",
+    "test:e2e": "playwright test --trace off",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "placeholders": "node scripts/generate-placeholders.mjs",
+    "admin:grant": "tsx --env-file=.env.local scripts/admin-grant.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",

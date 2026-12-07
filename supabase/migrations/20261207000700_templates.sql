@@ -27,3 +27,18 @@ revoke execute on function public.araf_order_eligible(uuid) from public, anon, a
 grant execute on function public.araf_order_eligible(uuid) to service_role;
 
 alter table public.customer_addresses add column if not exists zone_id uuid references public.delivery_zones(id) on delete set null;
+
+-- Record explicit marketing consent given at registration (unticked by default in the form).
+create or replace function public.handle_signup_consent() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((new.raw_user_meta_data ->> 'marketing_consent')::boolean, false) and new.email is not null then
+    insert into public.marketing_consents (email, channel, status, source, consented_at, user_id)
+    values (lower(new.email), 'email', 'subscribed', 'registration', now(), new.id)
+    on conflict (email, channel) do update set status = 'subscribed', source = 'registration', consented_at = now(),
+      withdrawn_at = null, user_id = excluded.user_id, updated_at = now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_consent on auth.users;
+create trigger on_auth_user_consent after insert on auth.users for each row execute function public.handle_signup_consent();
