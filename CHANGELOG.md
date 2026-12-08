@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Separate **demo** and **production** deployments, switched by the new `APP_ENV` setting (`development | demo | production`). The demo is for investors and clients. It deploys from the `demo` branch to its own Vercel and Supabase projects and shows a "Demo site" banner. It is hidden from search engines, forces test payments (live keys are ignored) and allows the ARAF simulator. See docs/DEPLOYMENT.md.
+- GitHub Actions *Background jobs* workflow that calls `/api/jobs/run` on both sites every 10 minutes. This works on any Vercel plan.
+
+### Changed
+- `vercel.json` cron is now a daily safety net, because Vercel Hobby rejects more frequent crons.
+- ARAF simulator gating, the payment readiness check and robots.txt now use `APP_ENV` instead of `NODE_ENV`.
+
 ## 0.1.0 — 2026-12-07 (not yet deployed)
 
 First complete build of the platform, verified against a local Supabase stack.

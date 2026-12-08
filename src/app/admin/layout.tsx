@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { ADMIN_NAV } from "@/lib/admin/nav";
-import { env } from "@/lib/env";
+import { env, isDemo } from "@/lib/env";
 import { signOutAction } from "@/app/actions/auth";
 import { AdminMobileNav, AdminSidebar } from "@/components/admin/admin-nav";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +28,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-[#faf6f0]/90 px-4 py-3 backdrop-blur sm:px-8">
           <AdminMobileNav groups={groups} />
+          {isDemo() && <span className="rounded-full bg-plum px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">Demo site</span>}
           {testMode && <span className="rounded-full bg-[#fdf1d8] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--color-warning)]">Test payments mode</span>}
           <div className="ml-auto flex items-center gap-4 text-sm">
             <Link href="/" target="_blank" className="inline-flex items-center gap-1 text-plum hover:underline">View store <ExternalLink className="size-3.5" /></Link>

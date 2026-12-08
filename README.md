@@ -16,7 +16,7 @@ Dear and Daily is a category-agnostic food commerce platform. It launches with c
 - **Messaging:** Resend for email and Termii for SMS, both optional.
 - **Hosting and jobs:** Vercel, with Vercel Cron (or any scheduler) for background jobs.
 
-> **Status — read this first.** This is a working application against a local Supabase stack. It has **not** been deployed to staging or production; that needs the owner's accounts and credentials. Live payments have not been exercised; gateways were tested with signed fixtures and mocked provider responses. Live ARAF is **not implemented**: no ARAF API documentation was available, so only a clearly labelled simulator exists, and it is refused in production. Product photography is generated placeholder art and is labelled as such in admin.
+> **Status — read this first.** This is a working application against a local Supabase stack. It has **not** been deployed to the demo or production sites yet; that needs the owner's accounts and credentials. Live payments have not been exercised; gateways were tested with signed fixtures and mocked provider responses. Live ARAF is **not implemented**: no ARAF API documentation was available, so only a clearly labelled simulator exists. It runs on the demo and is refused on the production shop. Product photography is generated placeholder art and is labelled as such in admin.
 
 ## Quick start (local)
 
