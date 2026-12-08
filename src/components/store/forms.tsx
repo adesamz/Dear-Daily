@@ -22,7 +22,7 @@ export function ContactForm() {
       <Field label="Name" htmlFor="c-name"><Input id="c-name" name="name" required autoComplete="name" /></Field>
       <Field label="Email" htmlFor="c-email"><Input id="c-email" name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Phone (optional)" htmlFor="c-phone"><Input id="c-phone" name="phone" type="tel" autoComplete="tel" /></Field>
-      <Field label="Order number (optional)" htmlFor="c-order"><Input id="c-order" name="order_number" placeholder="CUL-1001" /></Field>
+      <Field label="Order number (optional)" htmlFor="c-order"><Input id="c-order" name="order_number" placeholder="DD-1001" /></Field>
       <Field label="Topic" htmlFor="c-topic" className="sm:col-span-2">
         <Select id="c-topic" name="topic" defaultValue="general">
           <option value="general">General question</option>

@@ -23,19 +23,19 @@ describe("ARAF simulator webhook signatures", () => {
 });
 
 describe("gateway webhook signatures", () => {
-  const raw = JSON.stringify({ event: "charge.success", data: { id: 42, reference: "CUL-REF-1" } });
+  const raw = JSON.stringify({ event: "charge.success", data: { id: 42, reference: "DD-REF-1" } });
   it("Paystack: valid HMAC-SHA512 accepted and the reference extracted", async () => {
     const sig = createHmac("sha512", process.env.PAYSTACK_SECRET_KEY!).update(raw).digest("hex");
     const r = await paystack.parseWebhook(raw, new Headers({ "x-paystack-signature": sig }));
     expect(r.valid).toBe(true);
-    if (r.valid) expect(r.reference).toBe("CUL-REF-1");
+    if (r.valid) expect(r.reference).toBe("DD-REF-1");
   });
   it("Paystack: wrong or missing signature rejected", async () => {
     expect((await paystack.parseWebhook(raw, new Headers({ "x-paystack-signature": "00".repeat(64) }))).valid).toBe(false);
     expect((await paystack.parseWebhook(raw, new Headers())).valid).toBe(false);
   });
   it("Flutterwave: verif-hash must match the configured secret hash", async () => {
-    const fw = JSON.stringify({ event: "charge.completed", data: { id: 7, tx_ref: "CUL-REF-2" } });
+    const fw = JSON.stringify({ event: "charge.completed", data: { id: 7, tx_ref: "DD-REF-2" } });
     expect((await flutterwave.parseWebhook(fw, new Headers({ "verif-hash": process.env.FLUTTERWAVE_WEBHOOK_HASH! }))).valid).toBe(true);
     expect((await flutterwave.parseWebhook(fw, new Headers({ "verif-hash": "nope" }))).valid).toBe(false);
   });

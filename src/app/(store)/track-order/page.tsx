@@ -68,7 +68,7 @@ export default function TrackOrderPage({ searchParams }: PageProps<"/track-order
       <p className="eyebrow">Where&apos;s my yoghurt?</p>
       <h1 className="display-lg mt-3">Track your order</h1>
       <form method="get" className="mt-8 grid gap-4 rounded-[2rem] bg-white p-6 ring-1 ring-border sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <div><label htmlFor="t-order" className="label">Order number</label><input id="t-order" name="order" required placeholder="CUL-1001" className="field uppercase" /></div>
+        <div><label htmlFor="t-order" className="label">Order number</label><input id="t-order" name="order" required placeholder="DD-1001" className="field uppercase" /></div>
         <div><label htmlFor="t-email" className="label">Email</label><input id="t-email" name="email" type="email" required autoComplete="email" className="field" /></div>
         <Button type="submit">Track</Button>
       </form>

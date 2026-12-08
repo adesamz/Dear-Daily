@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    // Local development only: the local Supabase stack serves uploads from 127.0.0.1, which Next blocks by default.
+    // Never enabled for a hosted Supabase project; remotePatterns still limits it to the storage path.
+    dangerouslyAllowLocalIP: /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(supabaseHost),
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
       { protocol: "http", hostname: "127.0.0.1", port: "54321", pathname: "/storage/v1/object/public/**" },

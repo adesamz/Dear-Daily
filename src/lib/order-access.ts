@@ -40,7 +40,7 @@ function tokenMatches(a: string, b: string) {
  * confirmation link/email, or being the signed-in owner. Never exposes internal notes or costs.
  */
 export async function loadCustomerOrder(orderNumber: string, token: string | null): Promise<CustomerOrder | null> {
-  if (!/^CUL-\d{1,12}$/i.test(orderNumber)) return null;
+  if (!/^(DD|CUL)-\d{1,12}$/i.test(orderNumber)) return null;
   const { data } = await createAdminClient()
     .from("orders")
     .select(

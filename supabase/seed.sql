@@ -65,7 +65,7 @@ select ('30000000-0000-4000-8000-00000000000' || n)::uuid, v::uuid from (values
 -- variants: 250ml ₦1,500 / 500ml ₦2,800 / 1 litre ₦5,000 (illustrative)
 insert into public.product_variants (id, product_id, sku, name, price_minor, cost_minor, volume_ml, position)
 select ('31000000-0000-4000-8000-0000000000' || n || s)::uuid, ('30000000-0000-4000-8000-00000000000' || n)::uuid,
-       'CUL-' || n || '-' || sz, sz_name, price, cost, vol, s
+       'DD-' || n || '-' || sz, sz_name, price, cost, vol, s
   from generate_series(1, 6) n,
        (values (1, '250', '250ml', 150000, 70000, 250), (2, '500', '500ml', 280000, 130000, 500), (3, '1000', '1 litre', 500000, 240000, 1000)) v(s, sz, sz_name, price, cost, vol);
 
@@ -93,8 +93,8 @@ values
    jsonb_build_object('mode', 'fixed'), true, 6, true, true, 'Keep refrigerated at 0–5°C.', true);
 
 insert into public.product_variants (id, product_id, sku, name, price_minor, compare_at_price_minor, track_inventory, position) values
-  ('31000000-0000-4000-8000-000000000071', '30000000-0000-4000-8000-000000000007', 'CUL-BOX-3', 'Box of 3 × 250ml', 420000, 450000, false, 1),
-  ('31000000-0000-4000-8000-000000000081', '30000000-0000-4000-8000-000000000008', 'CUL-FAM-1', 'Family bundle', 1500000, null, false, 1);
+  ('31000000-0000-4000-8000-000000000071', '30000000-0000-4000-8000-000000000007', 'DD-BOX-3', 'Box of 3 × 250ml', 420000, 450000, false, 1),
+  ('31000000-0000-4000-8000-000000000081', '30000000-0000-4000-8000-000000000008', 'DD-FAM-1', 'Family bundle', 1500000, null, false, 1);
 
 insert into public.bundle_components (bundle_product_id, variant_id, quantity) values
   ('30000000-0000-4000-8000-000000000008', '31000000-0000-4000-8000-000000000013', 1),
