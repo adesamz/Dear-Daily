@@ -1,0 +1,42 @@
+name: Background jobs
+
+# Calls /api/jobs/run on the demo and production sites every 10 minutes.
+# Vercel Hobby only allows daily cron jobs, so this is the frequent scheduler; vercel.json keeps a daily
+# run on each site as a safety net. A site is skipped until its URL and secret are set in
+# GitHub → Settings → Secrets and variables → Actions:
+#   PROD_SITE_URL, PROD_CRON_SECRET   (the real shop)
+#   DEMO_SITE_URL, DEMO_CRON_SECRET   (the investor/client demo)
+# GitHub may delay scheduled runs by a few minutes; that is fine for reconciliation and order expiry.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: background-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [prod, demo]
+    steps:
+      - name: Call /api/jobs/run
+        env:
+          SITE_URL: ${{ matrix.site == 'prod' && secrets.PROD_SITE_URL || secrets.DEMO_SITE_URL }}
+          CRON_SECRET: ${{ matrix.site == 'prod' && secrets.PROD_CRON_SECRET || secrets.DEMO_CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "${{ matrix.site }} site not configured yet — skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${SITE_URL%/}/api/jobs/run"

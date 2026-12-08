@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { FlaskConical } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { arafAvailable } from "@/lib/payments/araf";
-import { env } from "@/lib/env";
+import { arafSimulatorPermitted } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
 import { ArafSimulatorPanel } from "@/components/store/araf-simulator";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "ARAF simulator (test mode)", robots:
 
 async function Body({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  if (process.env.NODE_ENV === "production" || env().ARAF_MODE !== "simulator" || !arafAvailable()) {
+  if (!arafSimulatorPermitted() || !arafAvailable()) {
     return <p className="rounded-2xl bg-[#fde8e6] p-6 text-[var(--color-danger)]">The ARAF simulator is disabled in this environment.</p>;
   }
   const sp = await searchParams;

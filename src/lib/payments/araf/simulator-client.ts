@@ -1,11 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { env, siteUrl } from "@/lib/env";
+import { arafSimulatorPermitted, env, siteUrl } from "@/lib/env";
 import { verifySignature } from "./signature";
 import { ARAF_STATUSES, ArafUnavailableError, type ArafClient, type ArafStatus, type ArafWebhookEvent } from "./types";
 
 /**
- * ARAF SANDBOX SIMULATOR — for development and testing only. Refused in production builds.
+ * ARAF SANDBOX SIMULATOR — for development, testing and the demo site only. Refused when APP_ENV=production.
  * The "hosted journey" is an in-app page (/checkout/araf-simulator) clearly labelled as a simulation.
  * Status changes are delivered as signed webhooks to /api/webhooks/araf, exercising the same
  * verification, idempotency and settlement code paths as a real integration.
@@ -43,7 +43,7 @@ export const simulatorClient: ArafClient = {
 };
 
 export function assertSimulatorAllowed() {
-  if (process.env.NODE_ENV === "production" || env().ARAF_MODE !== "simulator") {
+  if (!arafSimulatorPermitted()) {
     throw new ArafUnavailableError("The ARAF simulator is disabled in this environment");
   }
 }
