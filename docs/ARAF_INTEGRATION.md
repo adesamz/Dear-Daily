@@ -4,7 +4,7 @@
 
 ## Principle: approval is not payment
 
-ARAF (financing) can approve a customer before any money moves. Cultured treats these as **non-payment** states:
+ARAF (financing) can approve a customer before any money moves. Dear and Daily treats these as **non-payment** states:
 - `application_*`
 - `under_review`
 - `offer_available`
@@ -41,7 +41,7 @@ Admin → Payments → ARAF controls:
 - the minimum and maximum order value;
 - eligible categories and products.
 
-The checkout disclosure, which must be at least 40 characters, says that ARAF decides eligibility and that approval is not payment. Cultured performs no credit assessment, stores no BVN/NIN, and offers no credit of its own.
+The checkout disclosure, which must be at least 40 characters, says that ARAF decides eligibility and that approval is not payment. Dear and Daily performs no credit assessment, stores no BVN/NIN, and offers no credit of its own.
 
 ## Go-live test plan (to run in ARAF's sandbox once documentation exists)
 

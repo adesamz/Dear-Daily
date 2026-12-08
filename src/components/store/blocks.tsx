@@ -302,7 +302,7 @@ function ImageText({ d }: { d: Record<string, unknown> }) {
       <div>
         {str(d.eyebrow) && <p className="eyebrow">{str(d.eyebrow)}</p>}
         {str(d.title) && <h2 className="display-md mt-3">{str(d.title)}</h2>}
-        {str(d.body) && <Markdown source={str(d.body)!} className="prose-cultured mt-4 text-lg" />}
+        {str(d.body) && <Markdown source={str(d.body)!} className="prose-brand mt-4 text-lg" />}
         {cta && <Button asChild className="mt-6"><Link href={safeHref(cta.href)}>{cta.label}</Link></Button>}
       </div>
     </section>
@@ -389,7 +389,7 @@ function Social({ d }: { d: Record<string, unknown> }) {
 function RichText({ d }: { d: Record<string, unknown> }) {
   return (
     <section className="container-page max-w-3xl py-14">
-      <Markdown source={str(d.body) ?? ""} className="prose-cultured text-[1.05rem]" />
+      <Markdown source={str(d.body) ?? ""} className="prose-brand text-[1.05rem]" />
     </section>
   );
 }

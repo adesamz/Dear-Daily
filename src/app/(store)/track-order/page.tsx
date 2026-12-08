@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { formatDate, formatDateTime, humanize, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Track your order", description: "Check the status of your Cultured order.", alternates: { canonical: "/track-order" } };
+export const metadata: Metadata = { title: "Track your order", description: "Check the status of your Dear and Daily order.", alternates: { canonical: "/track-order" } };
 
 type Tracked = {
   order_number: string; placed_at: string; payment_status: string; fulfilment_status: string; fulfilment_method: string;

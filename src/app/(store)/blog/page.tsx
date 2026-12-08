@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getBlogPosts } from "@/lib/catalogue";
 import { formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Journal", description: "Recipes, stories and ideas from the Cultured kitchen.", alternates: { canonical: "/blog" } };
+export const metadata: Metadata = { title: "Journal", description: "Recipes, stories and ideas from the Dear and Daily kitchen.", alternates: { canonical: "/blog" } };
 
 export default async function BlogIndex() {
   const posts = await getBlogPosts();

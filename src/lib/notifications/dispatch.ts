@@ -13,7 +13,7 @@ async function sendEmail(to: string, subject: string, text: string): Promise<{ i
   if (!e.RESEND_API_KEY || !e.EMAIL_FROM) return { skipped: true };
   const html = `<div style="font-family:Helvetica,Arial,sans-serif;background:#FFF9F1;padding:32px;color:#292524">
     <div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:32px">
-      <p style="font-family:Georgia,serif;font-size:22px;color:#43283D;margin:0 0 16px">Cultured</p>
+      <p style="font-family:Georgia,serif;font-size:22px;color:#43283D;margin:0 0 16px">Dear and Daily</p>
       <p style="line-height:1.6">${escapeHtml(text).replace(/\n/g, "<br>")}</p>
       <p style="font-size:12px;color:#78716c;margin-top:24px"><a href="${siteUrl()}/track-order" style="color:#C65678">Track your order</a></p>
     </div></div>`;
@@ -72,7 +72,7 @@ export async function dispatchNotifications(limit = 50) {
     }
     try {
       const body = render(t.body, n.payload);
-      const res = n.channel === "email" ? await sendEmail(n.recipient, render(t.subject ?? "Cultured", n.payload), body) : await sendSms(n.recipient, body);
+      const res = n.channel === "email" ? await sendEmail(n.recipient, render(t.subject ?? "Dear and Daily", n.payload), body) : await sendSms(n.recipient, body);
       await db
         .from("notification_events")
         .update({

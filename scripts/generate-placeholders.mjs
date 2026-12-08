@@ -80,7 +80,7 @@ writeFileSync(new URL("story.svg", out), `<svg xmlns="http://www.w3.org/2000/svg
   <text x="32" y="868" font-family="Helvetica, Arial, sans-serif" font-size="15" letter-spacing="2.5" fill="#fff" opacity=".6">PLACEHOLDER ARTWORK</text></svg>`);
 
 writeFileSync(new URL("og-default.svg", out), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#FFF9F1"/>
-  <text x="80" y="300" font-family="Georgia, serif" font-size="110" fill="#43283D">Cultured</text>
+  <text x="80" y="300" font-family="Georgia, serif" font-size="110" fill="#43283D">Dear and Daily</text>
   <text x="84" y="380" font-family="Georgia, serif" font-style="italic" font-size="44" fill="#C65678">a little joy in every spoonful</text>
   <g transform="translate(860 80) scale(.8)">${jar(flavours.strawberry)}</g></svg>`);
 console.log("placeholders written");

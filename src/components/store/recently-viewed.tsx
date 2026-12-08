@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 type Item = { slug: string; name: string; image: string | null };
-const KEY = "cultured:recent";
+const KEY = "dear-daily:recent";
 
 function parse(raw: string): Item[] {
   try {

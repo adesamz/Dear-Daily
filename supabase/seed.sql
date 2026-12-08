@@ -3,13 +3,13 @@
 
 update public.site_settings set value = jsonb_build_object('enabled', true, 'messages', jsonb_build_array(
   'Freshly cultured in small batches', 'Lagos delivery — development preview')) where key = 'announcement';
-update public.site_settings set value = value || jsonb_build_object('email', 'hello@cultured.test', 'phone', '+2348000000000',
+update public.site_settings set value = value || jsonb_build_object('email', 'hello@deardaily.test', 'phone', '+2348000000000',
   'whatsapp', '+2348000000000', 'address', 'Lagos, Nigeria', 'hours', 'Mon–Sat, 8am–6pm') where key = 'contact';
 update public.site_settings set value = value || jsonb_build_object('subscriptions_enabled', true, 'corporate_enabled', true) where key = 'commerce';
-update public.site_settings set value = value || jsonb_build_object('bank_name', 'Demo Bank (development)', 'account_name', 'Cultured Foods Ltd (demo)',
+update public.site_settings set value = value || jsonb_build_object('bank_name', 'Demo Bank (development)', 'account_name', 'Dear and Daily Ltd (demo)',
   'account_number', '0000000000') where key = 'bank_transfer';
 update public.site_settings set value = value || jsonb_build_object('display', true, 'min_order_minor', 1500000) where key = 'araf';
-update public.site_settings set value = value || jsonb_build_object('admin_email', 'ops@cultured.test') where key = 'notifications';
+update public.site_settings set value = value || jsonb_build_object('admin_email', 'ops@deardaily.test') where key = 'notifications';
 
 update public.payment_providers set is_enabled = true where id in ('paystack', 'bank_transfer', 'araf', 'flutterwave');
 

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Cultured design tokens. Brand colours can be overridden at runtime from Admin → Website → Brand
+ * Dear and Daily design tokens. Brand colours can be overridden at runtime from Admin → Website → Brand
  * (validated for contrast server-side); these values are the safe fallbacks.
  */
 :root {
@@ -178,12 +178,12 @@
     margin-bottom: 0.4rem;
     color: var(--brand-plum);
   }
-  .prose-cultured h2 { font-size: 1.75rem; margin: 2rem 0 0.75rem; }
-  .prose-cultured h3 { font-size: 1.3rem; margin: 1.5rem 0 0.5rem; }
-  .prose-cultured p { margin: 0 0 1rem; line-height: 1.7; }
-  .prose-cultured ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1rem; }
-  .prose-cultured li { margin-bottom: 0.35rem; line-height: 1.6; }
-  .prose-cultured a { color: var(--color-berry-700); text-decoration: underline; text-underline-offset: 3px; }
+  .prose-brand h2 { font-size: 1.75rem; margin: 2rem 0 0.75rem; }
+  .prose-brand h3 { font-size: 1.3rem; margin: 1.5rem 0 0.5rem; }
+  .prose-brand p { margin: 0 0 1rem; line-height: 1.7; }
+  .prose-brand ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1rem; }
+  .prose-brand li { margin-bottom: 0.35rem; line-height: 1.6; }
+  .prose-brand a { color: var(--color-berry-700); text-decoration: underline; text-underline-offset: 3px; }
   .grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
   }

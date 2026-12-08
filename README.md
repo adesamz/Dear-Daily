@@ -1,6 +1,6 @@
-# Cultured — premium food commerce platform
+# Dear and Daily — premium food commerce platform
 
-Cultured is a category-agnostic food commerce platform. It launches with cultured yoghurt in Nigeria. One Next.js app serves four experiences:
+Dear and Daily is a category-agnostic food commerce platform. It launches with cultured yoghurt in Nigeria. One Next.js app serves four experiences:
 
 | Experience | Path | Who |
 |---|---|---|

@@ -4,7 +4,7 @@ import { Building2, Receipt, Truck } from "lucide-react";
 import { getSiteSettings } from "@/lib/catalogue";
 import { CorporateForm } from "@/components/store/forms";
 
-export const metadata: Metadata = { title: "Corporate & wholesale", description: "Cultured for offices, hotels, restaurants, schools and retailers.", alternates: { canonical: "/corporate" } };
+export const metadata: Metadata = { title: "Corporate & wholesale", description: "Dear and Daily for offices, hotels, restaurants, schools and retailers.", alternates: { canonical: "/corporate" } };
 
 export default async function CorporatePage() {
   const settings = await getSiteSettings();

@@ -47,7 +47,7 @@ export function AdminMobileNav({ groups }: { groups: { group: string; items: Nav
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-plum-900/50" />
         <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto bg-plum p-5" aria-describedby={undefined}>
-          <Dialog.Title className="mb-6 font-display text-xl !text-white">Cultured admin</Dialog.Title>
+          <Dialog.Title className="mb-6 font-display text-xl !text-white">Dear and Daily admin</Dialog.Title>
           <Links groups={groups} onNavigate={() => setOpen(false)} />
         </Dialog.Content>
       </Dialog.Portal>

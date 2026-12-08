@@ -10,7 +10,7 @@ import { signOutAction } from "@/app/actions/auth";
 import { AdminMobileNav, AdminSidebar } from "@/components/admin/admin-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: { default: "Admin", template: "%s · Cultured Admin" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "Admin", template: "%s · Dear and Daily Admin" }, robots: { index: false, follow: false } };
 
 async function Shell({ children }: { children: React.ReactNode }) {
   const viewer = await requireUser("/admin");
@@ -22,7 +22,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#faf6f0] lg:grid lg:grid-cols-[15.5rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-plum p-5 lg:block">
-        <Link href="/admin" className="mb-8 block font-display text-2xl !text-white">Cultured<span className="ml-2 align-middle text-xs font-sans font-semibold uppercase tracking-widest text-white/50">Admin</span></Link>
+        <Link href="/admin" className="mb-8 block font-display text-2xl !text-white">Dear and Daily<span className="ml-2 align-middle text-xs font-sans font-semibold uppercase tracking-widest text-white/50">Admin</span></Link>
         <AdminSidebar groups={groups} />
       </aside>
       <div className="min-w-0">

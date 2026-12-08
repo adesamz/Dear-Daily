@@ -30,7 +30,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
   return out;
 }
 
-export function Markdown({ source, className = "prose-cultured" }: { source: string; className?: string }) {
+export function Markdown({ source, className = "prose-brand" }: { source: string; className?: string }) {
   const blocks = source.replace(/\r\n/g, "\n").split(/\n{2,}/);
   return (
     <div className={className}>

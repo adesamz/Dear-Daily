@@ -34,7 +34,7 @@ export const flutterwave: PaymentAdapter = {
         currency: payment.currency,
         redirect_url: returnUrl,
         customer: { email: order.email, phonenumber: order.phone, name: order.full_name },
-        customizations: { title: "Cultured", description: `Order ${order.order_number}` },
+        customizations: { title: "Dear and Daily", description: `Order ${order.order_number}` },
         meta: { order_number: order.order_number },
       }),
     });

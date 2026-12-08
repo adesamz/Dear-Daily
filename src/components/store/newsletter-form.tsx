@@ -20,7 +20,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
       </div>
       <label className={cn("flex items-start gap-2 text-xs", dark ? "text-white/80" : "text-ink-muted")}>
         <input type="checkbox" name="consent" required className="mt-0.5 size-4 accent-berry" />
-        I agree to receive marketing emails from Cultured. I can unsubscribe at any time.
+        I agree to receive marketing emails from Dear and Daily. I can unsubscribe at any time.
       </label>
       {state && !state.ok && <p role="alert" className="text-sm text-[var(--color-danger)]">{state.message}</p>}
     </form>

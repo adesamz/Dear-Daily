@@ -4,7 +4,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getViewer } from "@/lib/auth";
 
-export const CART_COOKIE = "cultured_cart";
+export const CART_COOKIE = "dear_daily_cart";
 
 import type { CartItemInput, CartView, Quote } from "./cart-shared";
 export * from "./cart-shared";

@@ -64,7 +64,7 @@ export async function GET(req: Request) {
   return new Response(toCsv(rows, columns), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="cultured-${type}-${stamp}.csv"`,
+      "content-disposition": `attachment; filename="dear-and-daily-${type}-${stamp}.csv"`,
       "cache-control": "no-store",
     },
   });

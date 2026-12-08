@@ -22,7 +22,7 @@ Every provider implements `PaymentAdapter` (`src/lib/payments/types.ts`): `initi
   - Every payment row carries `environment`, either `test` or `live`.
   - A `sk_test_…` key with `PAYMENT_ENVIRONMENT=live`, or the reverse, is reported as not ready in Admin → Integrations.
   - Providers can't be enabled in that state.
-- **No card data.** Card entry happens on the provider's hosted page. Cultured never receives or stores PANs, CVVs or PINs.
+- **No card data.** Card entry happens on the provider's hosted page. Dear and Daily never receives or stores PANs, CVVs or PINs.
 - **Reconciliation job.** `/api/jobs/run` re-verifies `initiated`/`pending` card payments between 10 minutes and 48 hours old, so a lost webhook doesn't strand an order.
 
 ## Paystack

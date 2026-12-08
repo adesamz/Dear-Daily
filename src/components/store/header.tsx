@@ -33,7 +33,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-cream/90 backdrop-blur-md">
       <div className="container-page flex h-16 items-center gap-4 sm:h-[4.5rem]">
         <MobileNav nav={nav} categories={categories.map((c) => ({ href: `/shop/${c.slug}`, label: c.name }))} />
-        <Link href="/" className="font-display text-xl font-semibold tracking-[0.18em] text-plum sm:text-2xl" aria-label={`${s.brand.name} — home`}>
+        <Link href="/" className="whitespace-nowrap font-display text-lg font-semibold tracking-[0.1em] text-plum sm:text-2xl sm:tracking-[0.18em]" aria-label={`${s.brand.name} — home`}>
           {s.brand.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={s.brand.logo_url} alt={s.brand.name} className="h-8 w-auto" />

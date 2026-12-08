@@ -60,7 +60,7 @@ async function LivePurchase({ p, pick }: { p: ProductDetail; pick?: { count: num
     description: p.short_description ?? undefined,
     image: p.images.filter((i) => !i.is_placeholder).map((i) => (i.url.startsWith("http") ? i.url : `${siteUrl()}${i.url}`)),
     sku: p.variants[0]?.sku,
-    brand: { "@type": "Brand", name: "Cultured" },
+    brand: { "@type": "Brand", name: "Dear and Daily" },
     offers: p.variants.map((v) => ({
       "@type": "Offer",
       sku: v.sku,
