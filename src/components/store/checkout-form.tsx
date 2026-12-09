@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
+import { openArafPanel } from "@/lib/payments/araf/embedded";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -187,6 +188,10 @@ export function CheckoutForm(props: {
         return;
       }
       await refresh();
+      if (v.payment_method === "araf" && (await openArafPanel(res.redirect, () => window.location.assign("/account/orders")))) {
+        setSubmitting(false);
+        return;
+      }
       window.location.assign(res.redirect);
     } catch {
       setServerError("Something went wrong. Your card has not been charged. Please try again.");
