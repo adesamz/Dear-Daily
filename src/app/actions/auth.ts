@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/utils";
@@ -34,6 +35,16 @@ export async function signInAction(_: AuthState, form: FormData): Promise<AuthSt
     if (error.code === "email_not_confirmed") return { ok: false, message: "Please confirm your email address first — check your inbox." };
     if (error.status === 429) return { ok: false, message: "Too many sign-in attempts. Please wait a few minutes and try again." };
     return { ok: false, message: "Incorrect email or password." };
+  }
+  const { data: userData } = await supabase.auth.getUser();
+  if (userData.user) {
+    const { data: staff } = await createAdminClient()
+      .from("user_roles")
+      .select("roles!inner(is_staff)")
+      .eq("user_id", userData.user.id)
+      .eq("roles.is_staff", true)
+      .limit(1);
+    if (staff && staff.length > 0) redirect("/admin");
   }
   redirect(safeNextPath(String(form.get("next") ?? ""), "/account"));
 }

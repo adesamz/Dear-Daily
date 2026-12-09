@@ -1,0 +1,152 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { env } from "@/lib/env";
+import { ArafUnavailableError, type ArafClient, type ArafStatus, type ArafWebhookEvent } from "./types";
+
+/**
+ * ARAF SANDBOX CLIENT. Talks to Pay with ARAF's documented sandbox API (sk_test_ keys, fake customers,
+ * simulated payments). Refused in production; production uses the live client once the Bank approves go-live.
+ * Docs: https://docs.pay.araf.ng
+ */
+const DEFAULT_BASE_URL = "https://pay-with-araf.onrender.com/api/v1";
+const TOLERANCE_SECONDS = 300;
+
+/** Events that carry no state change for us (fulfilment / equity bookkeeping): acknowledged, not applied. */
+export class ArafIgnoredEvent extends Error {
+  constructor(event: string) {
+    super(`ARAF event not applied: ${event}`);
+    this.name = "ArafIgnoredEvent";
+  }
+}
+
+/**
+ * ARAF event -> our status. `goods.release_authorized` is the only event that marks an order settled,
+ * because ARAF only authorises release after the vendor payment is confirmed and contract conditions are met.
+ */
+const EVENT_STATUS: Record<string, ArafStatus | null> = {
+  "application.created": "application_pending",
+  "application.action_required": "application_in_progress",
+  "application.under_review": "under_review",
+  "application.eligible": "offer_available",
+  "application.submitted": "offer_accepted",
+  "application.equity_confirmed": "offer_accepted",
+  "application.declined": "declined",
+  "application.cancelled": "cancelled",
+  "application.expired": "expired",
+  "financing.approved": "offer_accepted",
+  "financing.booked": "offer_accepted",
+  "vendor.payment_pending": "settlement_pending",
+  "vendor.payment_confirmed": "settlement_pending",
+  "vendor.payment_failed": "failed",
+  "vendor.payment_reversed": "reversed",
+  "goods.release_authorized": "settled",
+  "goods.release_suspended": "reversed",
+  "order.cancelled": "cancelled",
+  "refund.initiated": "reversed",
+  "refund.completed": "reversed",
+  "goods.dispatched": null,
+  "goods.delivered": null,
+};
+
+type ArafItem = { sku: string; name: string; quantity: number; unit_amount: number; category: string; vendor_reference: string };
+
+function baseUrl() {
+  return env().ARAF_BASE_URL || DEFAULT_BASE_URL;
+}
+
+function secretKey() {
+  const key = env().ARAF_SECRET_KEY;
+  if (!key || !key.startsWith("sk_test_")) throw new ArafUnavailableError("ARAF_SECRET_KEY (sk_test_…) is not configured");
+  return key;
+}
+
+function verifyArafSignature(rawBody: string, header: string | null, secret: string, now = Math.floor(Date.now() / 1000)) {
+  if (!header) return false;
+  let timestamp: number | null = null;
+  const signatures: string[] = [];
+  for (const part of header.split(",")) {
+    const [key, value] = part.trim().split("=", 2);
+    if (key === "t" && /^\d+$/.test(value)) timestamp = Number(value);
+    else if (key === "v1" && /^[0-9a-f]{64}$/.test(value)) signatures.push(value);
+  }
+  if (timestamp === null || signatures.length === 0) return false;
+  if (Math.abs(now - timestamp) > TOLERANCE_SECONDS) return false;
+  const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest();
+  return signatures.some((sig) => {
+    const candidate = Buffer.from(sig, "hex");
+    return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  });
+}
+
+export const sandboxClient: ArafClient = {
+  environment: "sandbox",
+
+  async createSession(input) {
+    const missing = input.items.filter((i) => !i.sku || !i.category || !i.vendorReference).map((i) => i.name);
+    if (missing.length > 0) throw new ArafUnavailableError(`Pay with ARAF needs SKU, category and vendor for: ${missing.join(", ")}`);
+    const items: ArafItem[] = input.items.map((i) => ({
+      sku: i.sku!,
+      name: i.name,
+      quantity: i.quantity,
+      unit_amount: i.unitPriceMinor,
+      category: i.category!,
+      vendor_reference: i.vendorReference!,
+    }));
+    const res = await fetch(`${baseUrl()}/checkout/sessions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${secretKey()}`,
+        "Idempotency-Key": `order-${input.orderNumber}-${input.sessionId}`.slice(0, 128).replace(/[^A-Za-z0-9_\-:.]/g, "-"),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        merchant_order_reference: input.orderNumber,
+        currency: input.currency,
+        amount: input.amountMinor,
+        items,
+        customer: { email: input.customer.email, phone: input.customer.phone || undefined, first_name: input.customer.name || undefined },
+        return_url: input.returnUrl,
+        cancel_url: input.cancelUrl,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      session_id?: string; application_reference?: string; checkout_url?: string; expires_at?: string; error?: { code?: string; message?: string };
+    };
+    if (!res.ok || !body.application_reference || !body.checkout_url) {
+      throw new ArafUnavailableError(`ARAF rejected the checkout: ${body.error?.code ?? res.status}`);
+    }
+    return { externalSessionId: body.application_reference, checkoutUrl: body.checkout_url, expiresAt: body.expires_at ?? null };
+  },
+
+  async getStatus() {
+    throw new ArafUnavailableError("Status is read from signed webhooks in this integration");
+  },
+
+  async verifyWebhook(rawBody, headers) {
+    const secret = env().ARAF_WEBHOOK_SECRET;
+    if (!secret) throw new ArafUnavailableError("ARAF_WEBHOOK_SECRET not configured");
+    if (!verifyArafSignature(rawBody, headers.get("araf-signature"), secret)) throw new ArafUnavailableError("webhook rejected: bad signature");
+    const evt = JSON.parse(rawBody) as {
+      event_id?: string; event?: string; created_at?: string; livemode?: boolean;
+      data?: { application_reference?: string; release_reference?: string; vendor_payment_amount?: number; currency?: string; status?: string };
+    };
+    if (evt.livemode !== false) throw new ArafUnavailableError("webhook rejected: not a sandbox event");
+    if (!evt.event_id || !evt.event || !evt.data?.application_reference) throw new ArafUnavailableError("webhook rejected: malformed event");
+    if (!(evt.event in EVENT_STATUS)) throw new ArafIgnoredEvent(evt.event);
+    const status = EVENT_STATUS[evt.event];
+    if (status === null) throw new ArafIgnoredEvent(evt.event);
+    const settlement =
+      evt.event === "goods.release_authorized" && evt.data.release_reference && evt.data.vendor_payment_amount
+        ? { reference: evt.data.release_reference, amountMinor: evt.data.vendor_payment_amount, currency: evt.data.currency ?? "NGN" }
+        : undefined;
+    const event: ArafWebhookEvent = {
+      eventId: evt.event_id,
+      externalSessionId: evt.data.application_reference,
+      status,
+      occurredAt: evt.created_at ?? new Date().toISOString(),
+      settlement,
+    };
+    return event;
+  },
+};

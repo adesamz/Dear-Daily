@@ -18,7 +18,7 @@ export type ArafCreateSessionInput = {
   amountMinor: number;
   currency: string;
   customer: { name: string; email: string; phone: string }; // only what is needed to start ARAF's hosted journey
-  items: { name: string; quantity: number; unitPriceMinor: number }[];
+  items: { name: string; quantity: number; unitPriceMinor: number; sku?: string; category?: string; vendorReference?: string }[];
   returnUrl: string;
   cancelUrl: string;
 };

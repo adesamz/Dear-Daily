@@ -18,7 +18,8 @@ const schema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_WEBHOOK_HASH: z.string().optional(),
-  ARAF_MODE: z.enum(["simulator", "live", "disabled"]).default("disabled"),
+  ARAF_MODE: z.enum(["simulator", "sandbox", "live", "disabled"]).default("disabled"),
+  ARAF_SECRET_KEY: z.string().optional(),
   ARAF_BASE_URL: z.string().url().optional().or(z.literal("")),
   ARAF_CLIENT_ID: z.string().optional(),
   ARAF_CLIENT_SECRET: z.string().optional(),
@@ -46,8 +47,8 @@ export function env(): Env {
     throw new Error(`Invalid server environment configuration: ${keys}`);
   }
   const data: Env = { ...parsed.data, APP_ENV: parsed.data.APP_ENV ?? (parsed.data.NODE_ENV === "production" ? "production" : "development") };
-  if (data.APP_ENV === "production" && data.ARAF_MODE === "simulator") {
-    // The ARAF simulator must never run on the real shop.
+  if (data.APP_ENV === "production" && (data.ARAF_MODE === "simulator" || data.ARAF_MODE === "sandbox")) {
+    // The ARAF simulator and sandbox must never run on the real shop.
     data.ARAF_MODE = "disabled";
   }
   if (data.APP_ENV === "demo") {

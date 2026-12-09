@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redact } from "@/lib/redact";
 import { logger } from "@/lib/logger";
 import { arafClient } from "./index";
+import { ArafIgnoredEvent } from "./sandbox-client";
 
 /**
  * Apply a verified ARAF webhook. Approval/offer events only move the financing state; the order is
@@ -15,6 +16,7 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   try {
     event = await arafClient().verifyWebhook(rawBody, headers);
   } catch (e) {
+    if (e instanceof ArafIgnoredEvent) return { status: 200 as const };
     logger.warn("araf.webhook_rejected", { error: (e as Error).message });
     return { status: 401 as const };
   }
