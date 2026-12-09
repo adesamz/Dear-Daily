@@ -20,6 +20,7 @@ const schema = z.object({
   FLUTTERWAVE_WEBHOOK_HASH: z.string().optional(),
   ARAF_MODE: z.enum(["simulator", "sandbox", "live", "disabled"]).default("disabled"),
   ARAF_SECRET_KEY: z.string().optional(),
+  ARAF_VENDOR_REFERENCE: z.string().max(64).optional(),
   ARAF_BASE_URL: z.string().url().optional().or(z.literal("")),
   ARAF_CLIENT_ID: z.string().optional(),
   ARAF_CLIENT_SECRET: z.string().optional(),

@@ -136,14 +136,27 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     .select("id")
     .single();
   if (error) throw error;
-  const { data: items } = await db.from("order_items").select("product_name, variant_name, quantity, unit_price_minor").eq("order_id", order.id);
+  const { data: items } = await db.from("order_items").select("product_name, variant_name, quantity, unit_price_minor, sku, category_id").eq("order_id", order.id);
+  const categoryIds = [...new Set((items ?? []).map((i) => i.category_id).filter((id): id is string => !!id))];
+  const { data: categories } = categoryIds.length
+    ? await db.from("categories").select("id, slug").in("id", categoryIds)
+    : { data: [] as { id: string; slug: string }[] };
+  const categorySlug = new Map((categories ?? []).map((c) => [c.id, c.slug]));
+  const vendorReference = env().ARAF_VENDOR_REFERENCE;
   const created = await client.createSession({
     sessionId: session.id,
     orderNumber: order.order_number,
     amountMinor: payment.amount_minor,
     currency: payment.currency,
     customer: { name: order.full_name, email: order.email, phone: order.phone },
-    items: (items ?? []).map((i) => ({ name: `${i.product_name} ${i.variant_name}`, quantity: i.quantity, unitPriceMinor: i.unit_price_minor })),
+    items: (items ?? []).map((i) => ({
+      name: `${i.product_name} ${i.variant_name}`,
+      quantity: i.quantity,
+      unitPriceMinor: i.unit_price_minor,
+      sku: i.sku ?? undefined,
+      category: (i.category_id && categorySlug.get(i.category_id)) || undefined,
+      vendorReference,
+    })),
     returnUrl,
     cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`,
   });
