@@ -54,6 +54,14 @@ function baseUrl() {
   return env().ARAF_BASE_URL || DEFAULT_BASE_URL;
 }
 
+export function arafSandboxBaseUrl() {
+  return baseUrl();
+}
+
+export function arafSandboxKey() {
+  return secretKey();
+}
+
 function secretKey() {
   const key = env().ARAF_SECRET_KEY;
   if (!key || !key.startsWith("sk_test_")) throw new ArafUnavailableError("ARAF_SECRET_KEY (sk_test_…) is not configured");

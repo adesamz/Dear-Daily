@@ -7,6 +7,7 @@ import { env } from "@/lib/env";
 import { PageHeader, Panel, Table, Td, Stat } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ArafSettingsForm } from "@/app/admin/settings/sections";
+import { listArafSettlements, type ArafSettlement } from "@/lib/payments/araf/settlements";
 
 export const metadata = { title: "Pay with ARAF" };
 
@@ -26,6 +27,7 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
   ]);
   const sessions = (data ?? []) as unknown as Session[];
   const mode = env().ARAF_MODE;
+  const settlements = mode === "sandbox" ? await listArafSettlements() : null;
   const available = arafAvailable();
   const by = (s: string[]) => sessions.filter((x) => s.includes(x.status)).length;
   return (
@@ -57,6 +59,29 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
           </tr>
         ))}
       </Table>
+      {settlements && (
+        <div className="mt-8">
+          <Panel title="ARAF settlements (sandbox)">
+            {settlements.ok ? (
+              <Table head={["Vendor payment", "Order", "Vendor", "Amount", "Status", "Reconciliation", "Confirmed"]} empty="No vendor payments from ARAF yet. Sandbox settlements appear once a vendor is approved and an order is financed.">
+                {(settlements.data as ArafSettlement[]).map((s) => (
+                  <tr key={s.payment_reference}>
+                    <Td className="font-mono text-xs">{s.payment_reference}</Td>
+                    <Td>{s.merchant_order_reference}</Td>
+                    <Td>{s.vendor_name ?? s.vendor_reference}</Td>
+                    <Td className="tabular-nums">{formatMoney(s.amount)}</Td>
+                    <Td><StatusBadge status={s.status} /></Td>
+                    <Td><StatusBadge status={s.reconciliation_status} /></Td>
+                    <Td className="text-ink-muted">{s.confirmed_at ? formatDateTime(s.confirmed_at) : "–"}</Td>
+                  </tr>
+                ))}
+              </Table>
+            ) : (
+              <p className="text-sm text-ink-muted">Could not load ARAF settlements: {settlements.error}</p>
+            )}
+          </Panel>
+        </div>
+      )}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Panel title="Recent ARAF events">
           <ul className="divide-y divide-border text-sm">
