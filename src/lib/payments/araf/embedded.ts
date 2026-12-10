@@ -4,7 +4,7 @@
  * Opens Pay with ARAF's hosted checkout in a panel on this page (no redirect).
  * Resolves false when the SDK cannot be used, so the caller can fall back to a normal redirect.
  */
-const SDK_URL = "https://checkout.pay.araf.ng/v1/araf.js";
+const SDK_URL = "https://pay.araf.ng/v1/araf.js";
 
 type ArafGlobal = {
   open: (opts: { checkoutUrl: string; onClose?: () => void }) => void;
