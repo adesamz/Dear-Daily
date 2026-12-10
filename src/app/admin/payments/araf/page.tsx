@@ -45,7 +45,7 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
         <Stat label="Awaiting settlement" value={by(["settlement_pending"])} tone={by(["settlement_pending"]) ? "warning" : undefined} hint="Not paid — goods held" />
         <Stat label="Settled" value={by(["settled"])} />
       </div>
-      <Table head={["Order", "Session", "Status", "Order total", "Settlement", "Created"]} empty="No ARAF sessions yet.">
+      <Table head={["Order", "Session", "Status", "Order total", "Paid to vendor", "Created"]} empty="No ARAF sessions yet.">
         {sessions.map((s) => (
           <tr key={s.id}>
             <Td>{s.orders ? <Link href={`/admin/orders/${s.orders.id}`} className="font-semibold text-plum hover:underline">{s.orders.order_number}</Link> : "—"}{s.orders && <span className="block"><StatusBadge status={s.orders.payment_status} /></span>}</Td>
