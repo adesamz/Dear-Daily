@@ -120,6 +120,11 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
       : data.fulfilment;
 
   const db = createAdminClient();
+  // Checkout access: require a signed-in customer unless guest checkout is enabled in admin.
+  const { data: commerceSettings } = await db.from("site_settings").select("value").eq("key", "commerce").maybeSingle();
+  const commerceValue = (commerceSettings?.value ?? {}) as { guest_checkout?: boolean };
+  if (!viewer && commerceValue.guest_checkout !== true) return { ok: false, error: "Please log in to check out." };
+
   const { data: placed, error } = await db.rpc("place_order", {
     p: {
       idempotency_key: data.idempotencyKey,
