@@ -63,6 +63,11 @@ export function env(): Env {
     // The simulator must never run on the real shop.
     data.ARAF_MODE = "disabled";
   }
+  if (data.APP_ENV === "production" && data.ARAF_MODE === "live"
+    && (data.PAYMENT_ENVIRONMENT !== "live" || !data.ARAF_SECRET_KEY?.startsWith("sk_live_"))) {
+    // Never expose sandbox checkout on the production storefront. Sandbox testing belongs in Preview.
+    data.ARAF_MODE = "disabled";
+  }
   if (data.APP_ENV === "demo") {
     // The demo never moves real money: force test mode and ignore live provider keys.
     data.PAYMENT_ENVIRONMENT = "test";
