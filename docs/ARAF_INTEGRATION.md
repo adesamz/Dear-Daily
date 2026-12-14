@@ -23,6 +23,12 @@ The API host is derived from the key prefix:
 
 `ARAF_BASE_URL` is an optional override, not required for standard deployments. The hosted checkout URL is taken from the API response; Dear and Daily does not guess or hardcode the checkout domain.
 
+## Deployment environment guard
+
+Use Vercel **Preview** for sandbox testing: set `APP_ENV=demo`, `PAYMENT_ENVIRONMENT=test`, and add the matching sandbox `ARAF_SECRET_KEY`, `ARAF_VENDOR_REFERENCE`, and `ARAF_WEBHOOK_SECRET` to Preview. The demo environment forces test payment mode.
+
+Keep Vercel **Production** at `APP_ENV=production`. Production refuses to enable Pay with ARAF when the configured key is `sk_test_…` or the payment environment is `test`; ARAF stays unavailable until a Bank-approved `sk_live_…` key and live webhook secret are configured with `PAYMENT_ENVIRONMENT=live`. Do not use the sandbox key on the production storefront.
+
 ## Customer checkout
 
 1. Dear and Daily creates its order and payment record server-side.
