@@ -53,12 +53,14 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   const paymentRelation = session?.payments;
   const reference = Array.isArray(paymentRelation) ? paymentRelation[0]?.reference ?? null : paymentRelation?.reference ?? null;
 
-  const { data: latestVersion } = reference
+  const versionQuery = reference
     ? await db.from("payment_events").select("resource_version")
         .eq("provider", "araf").eq("reference", reference)
         .not("resource_version", "is", null)
         .order("resource_version", { ascending: false }).limit(1).maybeSingle()
-    : { data: null };
+    : { data: null, error: null };
+  if (versionQuery.error) throw versionQuery.error;
+  const latestVersion = versionQuery.data;
   const stale = event.resourceVersion !== null && event.resourceVersion !== undefined
     && latestVersion?.resource_version !== null && latestVersion?.resource_version !== undefined
     && event.resourceVersion < latestVersion.resource_version;
@@ -93,43 +95,49 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   }
 
   if (!session) {
-    await db.from("payment_events").update({ process_status: "ignored", error: "unknown checkout session" })
+    const { error: markUnknownError } = await db.from("payment_events").update({ process_status: "ignored", error: "unknown checkout session", processed_at: new Date().toISOString() })
       .eq("provider", "araf").eq("event_id", event.eventId);
+    if (markUnknownError) throw markUnknownError;
     return { status: 200 as const };
   }
 
   if (stale) {
-    await db.from("payment_events").update({ process_status: "ignored", error: "stale resource_version", processed_at: new Date().toISOString() })
+    const { error: markStaleError } = await db.from("payment_events").update({ process_status: "ignored", error: "stale resource_version", processed_at: new Date().toISOString() })
       .eq("provider", "araf").eq("event_id", event.eventId);
+    if (markStaleError) throw markStaleError;
     return { status: 200 as const, stale: true };
   }
 
   // Release authorisation is verified against the API, never trusted from a webhook or redirect alone.
   if (event.eventType === "goods.release_authorized" || event.eventType === "goods.release_suspended") {
     if (!event.releaseReference || !event.merchantOrderReference) {
-      await db.from("payment_events").update({ process_status: "failed", error: "missing release reference or order reference" })
+      const { error: markInvalidReleaseError } = await db.from("payment_events").update({ process_status: "ignored", error: "missing release reference or order reference", processed_at: new Date().toISOString() })
         .eq("provider", "araf").eq("event_id", event.eventId);
+      if (markInvalidReleaseError) throw markInvalidReleaseError;
       return { status: 200 as const };
     }
     const { data: order, error: orderError } = await db.from("orders")
       .select("order_number, total_minor").eq("id", session.order_id).single();
     if (orderError || !order) throw orderError ?? new Error("ARAF order not found");
     const verified = await verifyReleaseAuthorization(event.releaseReference, order.order_number, Number(order.total_minor));
-    await db.from("araf_checkout_sessions").update({
+    const { error: releaseUpdateError } = await db.from("araf_checkout_sessions").update({
       release_reference: verified.reference,
       release_status: verified.status,
       release_authorized: verified.authorized,
       release_authorized_at: verified.authorized ? new Date().toISOString() : null,
     }).eq("id", session.id);
-    await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
+    if (releaseUpdateError) throw releaseUpdateError;
+    const { error: markReleaseProcessedError } = await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
       .eq("provider", "araf").eq("event_id", event.eventId);
+    if (markReleaseProcessedError) throw markReleaseProcessedError;
     return { status: 200 as const };
   }
 
   // Informational events (notably financing approval) cannot mark an order paid.
   if (!event.status) {
-    await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
+    const { error: markInfoProcessedError } = await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
       .eq("provider", "araf").eq("event_id", event.eventId);
+    if (markInfoProcessedError) throw markInfoProcessedError;
     return { status: 200 as const };
   }
 
@@ -148,9 +156,10 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   });
 
   const permanent = Boolean(error && /ARAF_INVALID_TRANSITION|ARAF_SETTLEMENT_DETAILS_REQUIRED/.test(error.message));
-  await db.from("payment_events")
+  const { error: markAppliedError } = await db.from("payment_events")
     .update({ process_status: error ? (permanent ? "ignored" : "failed") : "processed", error: error?.message ?? null, processed_at: new Date().toISOString() })
     .eq("provider", "araf").eq("event_id", event.eventId);
+  if (markAppliedError) throw markAppliedError;
 
   if (error) {
     logger.error("araf.apply_failed", { error: error.message, eventType: event.eventType ?? event.status });
