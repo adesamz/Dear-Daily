@@ -207,8 +207,9 @@ export const liveClient: ArafClient = {
       throw new ArafUnavailableError("Pay with ARAF returned an invalid or mismatched checkout session");
     }
     const checkout = new URL(result.checkout_url);
-    if (checkout.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(checkout.hostname)) {
-      throw new ArafUnavailableError("Pay with ARAF returned an unsafe checkout URL");
+    const expectedCheckoutHost = c.environment === "sandbox" ? "sandbox.araf.ng" : "www.araf.ng";
+    if (checkout.protocol !== "https:" || checkout.hostname !== expectedCheckoutHost) {
+      throw new ArafUnavailableError("Pay with ARAF returned a checkout URL outside its approved environment host");
     }
     return {
       externalSessionId: result.session_id,
