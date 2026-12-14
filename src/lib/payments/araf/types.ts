@@ -34,11 +34,11 @@ export type ArafStatusResult = {
 
 export type ArafWebhookEvent = {
   eventId: string;
-  eventType: string;
+  eventType?: string;
   externalSessionId: string | null;
-  merchantOrderReference: string | null;
-  resourceVersion: number | null;
-  livemode: boolean;
+  merchantOrderReference?: string | null;
+  resourceVersion?: number | null;
+  livemode?: boolean;
   status: ArafStatus | null;
   occurredAt: string;
   settlement?: { reference: string; amountMinor: number; currency: string };
