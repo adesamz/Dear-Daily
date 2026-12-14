@@ -43,6 +43,7 @@ export type ArafWebhookEvent = {
   occurredAt: string;
   settlement?: { reference: string; amountMinor: number; currency: string };
   releaseReference?: string;
+  releaseStatus?: "AUTHORIZED" | "SUSPENDED" | "CONSUMED" | "REVOKED";
   offerSummary?: Record<string, unknown>;
 };
 
