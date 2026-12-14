@@ -192,7 +192,7 @@ export const liveClient: ArafClient = {
   },
 
   async getStatus(externalSessionId: string) {
-    const result = await request<{ application_status?: string | null }> `/checkout/sessions/${encodeURIComponent(externalSessionId)}`;
+    const result = await request<{ application_status?: string | null }>(`/checkout/sessions/${encodeURIComponent(externalSessionId)}`);
     const status = result.application_status ? STATUS_MAP[result.application_status] : undefined;
     if (!status) throw new ArafUnavailableError("Pay with ARAF has no mapped application status for this session");
     return { status };
