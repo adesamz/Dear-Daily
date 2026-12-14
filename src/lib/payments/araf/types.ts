@@ -24,7 +24,7 @@ export type ArafCreateSessionInput = {
   cancelUrl: string;
 };
 
-export type ArafCreateSessionResult = { externalSessionId: string; checkoutUrl: string; expiresAt: string | null };
+export type ArafCreateSessionResult = { externalSessionId: string; applicationReference?: string | null; checkoutUrl: string; expiresAt: string | null };
 
 export type ArafStatusResult = {
   status: ArafStatus;
@@ -36,6 +36,7 @@ export type ArafWebhookEvent = {
   eventId: string;
   eventType?: string;
   externalSessionId: string | null;
+  applicationReference?: string | null;
   merchantOrderReference?: string | null;
   resourceVersion?: number | null;
   livemode?: boolean;
