@@ -125,7 +125,9 @@ function verifyGatewaySignature(rawBody: string, headers: Headers) {
   if (!signatures.some((signature) => safeSignatureEqual(signature, expected))) {
     throw new ArafUnavailableError("Invalid ARAF webhook signature");
   }
-  const eventId = headers.get("ARAF-Event-Id");\n  if (!eventId) throw new ArafUnavailableError("Missing ARAF-Event-Id header");\n  return eventId;
+  const eventId = headers.get("ARAF-Event-Id");
+  if (!eventId) throw new ArafUnavailableError("Missing ARAF-Event-Id header");
+  return eventId;
 }
 
 export async function verifyReleaseAuthorization(reference: string, expectedOrderNumber: string, expectedAmountMinor: number) {
