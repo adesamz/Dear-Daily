@@ -50,7 +50,7 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     : { data: null };
   const stale = event.resourceVersion !== null && event.resourceVersion !== undefined
     && latestVersion?.resource_version !== null && latestVersion?.resource_version !== undefined
-    && event.resourceVersion <= latestVersion.resource_version;
+    && event.resourceVersion < latestVersion.resource_version;
 
   const { error: dupErr } = await db.from("payment_events").insert({
     provider: "araf",
