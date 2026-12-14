@@ -155,6 +155,13 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     },
   });
 
+  if (!error && event.status === "reversed") {
+    const { error: revokeReleaseError } = await db.from("araf_checkout_sessions")
+      .update({ release_authorized: false, release_status: "REVOKED", release_authorized_at: null })
+      .eq("id", session.id);
+    if (revokeReleaseError) throw revokeReleaseError;
+  }
+
   const permanent = Boolean(error && /ARAF_INVALID_TRANSITION|ARAF_SETTLEMENT_DETAILS_REQUIRED/.test(error.message));
   const { error: markAppliedError } = await db.from("payment_events")
     .update({ process_status: error ? (permanent ? "ignored" : "failed") : "processed", error: error?.message ?? null, processed_at: new Date().toISOString() })
