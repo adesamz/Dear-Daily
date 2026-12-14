@@ -179,7 +179,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     .single();
   if (error) throw error;
 
-  const vendorReference = env().ARAF_VENDOR_REFERENCE;
+  const vendorReference = env().ARAF_VENDOR_REFERENCE ?? (env().ARAF_MODE === "simulator" ? "simulator" : undefined);
   if (!vendorReference) throw new ArafUnavailableError("ARAF_VENDOR_REFERENCE is not configured.");
 
   const created = await client.createSession({
