@@ -44,7 +44,8 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     return { status: 200 as const };
   }
   if (lookupError) throw lookupError;
-  const paymentRelation = session?.payments;\n  const reference = Array.isArray(paymentRelation) ? paymentRelation[0]?.reference ?? null : paymentRelation?.reference ?? null;
+  const paymentRelation = session?.payments;
+  const reference = Array.isArray(paymentRelation) ? paymentRelation[0]?.reference ?? null : paymentRelation?.reference ?? null;
 
   const { data: latestVersion } = reference
     ? await db.from("payment_events").select("resource_version")
