@@ -5,17 +5,10 @@ import { retryPaymentAction, uploadReceiptAction } from "@/app/actions/checkout"
 import { Button } from "@/components/ui/button";
 import type { ProviderId } from "@/lib/payments/types";
 
-// Temporary direct bypass (per request): send ARAF clicks straight to ARAF.
-const ARAF_DIRECT_URL = "https://pay.araf.ng/login";
-
 export function RetryPayment({ orderNumber, token, methods, current }: { orderNumber: string; token: string; methods: { id: ProviderId; name: string; disabledReason?: string }[]; current: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   async function go(id: ProviderId) {
-    if (id === "araf") {
-      window.location.assign(ARAF_DIRECT_URL);
-      return;
-    }
     setBusy(id);
     setError(null);
     const res = await retryPaymentAction(orderNumber, token, id);
@@ -29,14 +22,8 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         {methods.map((m) => (
-          <Button
-            key={m.id}
-            variant={m.id === current ? "primary" : "outline"}
-            disabled={m.id === "araf" ? Boolean(busy) : Boolean(busy) || Boolean(m.disabledReason)}
-            onClick={() => go(m.id)}
-            title={m.id === "araf" ? undefined : m.disabledReason}
-          >
-            {busy === m.id ? "Starting..." : m.id === "araf" ? "Pay with ARAF" : m.id === current ? `Pay with ${m.name}` : `Use ${m.name}`}
+          <Button key={m.id} variant={m.id === current ? "primary" : "outline"} disabled={Boolean(busy) || Boolean(m.disabledReason)} onClick={() => go(m.id)} title={m.disabledReason}>
+            {busy === m.id ? "Starting..." : m.id === current ? `Pay with ${m.name}` : `Use ${m.name}`}
           </Button>
         ))}
       </div>
