@@ -159,15 +159,16 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     }
     return {
       sku: row.sku,
-      name: `${row.product_name} ${row.variant_name} (quantity: ${row.quantity})`,
+      name: `${row.product_name} ${row.variant_name}`,
       category: category.slug,
-      quantity: 1 as const,
-      unitPriceMinor: Number(row.line_total_minor),
+      quantity: Number(row.quantity),
+      unitPriceMinor: Number(row.unit_price_minor),
     };
   });
 
   // The gateway accepts positive item lines only. Do not disguise discounts, delivery or tax as goods.
-  const itemTotal = items.reduce((sum, item) => sum + item.unitPriceMinor, 0);
+  const itemTotal = items.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0);
+  if (payment.currency !== "NGN") throw new ArafUnavailableError("Pay with ARAF checkout currently supports NGN orders only.");
   if (!Number.isSafeInteger(itemTotal) || itemTotal !== payment.amount_minor) {
     throw new ArafUnavailableError("This order includes a discount, delivery fee or tax adjustment that cannot yet be represented safely in Pay with ARAF. Choose another payment method.");
   }
