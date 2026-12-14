@@ -1,6 +1,8 @@
 # Pay with ARAF
 
-> **Live ARAF is not implemented.** No ARAF API documentation, credentials or merchant agreement were available. Inventing endpoints or payload formats would be unsafe, so `live-client.ts` refuses every call (`ArafUnavailableError`) and `LIVE_ARAF_IMPLEMENTED = false`. What exists is a **simulator**, which is used for development and tests. **It is refused when `NODE_ENV=production`**: `env()` forces `ARAF_MODE=disabled`, and `assertSimulatorAllowed()` throws.
+The demo has a documented **sandbox** integration. The production/live client is intentionally not implemented and `ARAF_MODE` is forced to `disabled` on the real production app until ARAF approves go-live.
+
+The customer flow is server-created checkout session → redirect to ARAF's returned `checkout_url` → signed ARAF webhook. Dear and Daily does not collect BVN; ARAF's hosted checkout handles customer identity checks.
 
 ## Principle: approval is not payment
 
@@ -22,17 +24,21 @@ Goods are released only when ARAF reports **`settled`** with a settlement record
 | Piece | File |
 |---|---|
 | Status model (`ARAF_STATUSES`), client interface | `src/lib/payments/araf/types.ts` |
-| Client selection by `ARAF_MODE` (`simulator`, `live`, `disabled`) | `src/lib/payments/araf/index.ts` |
-| Simulator client (sessions `sim_<uuid>`, local simulator page) | `src/lib/payments/araf/simulator-client.ts`, `/checkout/araf-simulator` |
+| Client selection by `ARAF_MODE` (`sandbox`, `live`, `disabled`) | `src/lib/payments/araf/index.ts` |
+| Documented sandbox API client | `src/lib/payments/araf/sandbox-client.ts` |
 | Live client stub (refuses) | `src/lib/payments/araf/live-client.ts` |
-| Webhook signature (simulator format) | `src/lib/payments/araf/signature.ts` |
 | Webhook handling | `src/lib/payments/araf/service.ts`, `POST /api/webhooks/araf` |
 | State machine | `araf_transition_allowed`, `araf_apply_status` (Postgres) |
 | Admin | Admin → Payments → ARAF (sessions, event timeline, settings, eligibility, disclosure) |
 
-The simulator webhook header is `x-araf-signature: t=<unix>,v1=<hex HMAC-SHA256(ARAF_WEBHOOK_SECRET, "<t>.<raw body>")>`, with a 5-minute tolerance. **This is our own simulator format, not ARAF's.** The live client must use whatever ARAF documents.
+## Sandbox checkout requirements
 
-The configuration names in `.env.example` (`ARAF_BASE_URL`, `ARAF_CLIENT_ID`, …) are **proposals** and must be checked against ARAF's documentation.
+- The API key must be a sandbox `sk_test_…` key with the `checkout:write` scope.
+- The partner, vendor (`ARAF_VENDOR_REFERENCE`) and item categories must be active/approved in ARAF sandbox.
+- ARAF requires `amount` to equal the sum of `unit_amount × quantity` for all items. Dear and Daily must not silently alter product prices to force this match. Cart discounts, delivery fees, or taxes therefore need an ARAF-approved representation before those carts can be financed.
+- The exact origins of both `return_url` and `cancel_url` must be approved for the partner. ARAF's docs say origin changes are handled by the Bank's onboarding team. Demo origin: `https://dear-daily-demo.vercel.app`.
+- The app stores the ARAF application reference and redirects only to ARAF's returned `checkout_url`; it does not construct a generic ARAF login/checkout link.
+- Never treat returning from hosted checkout as payment. A signed `goods.release_authorized` event with the matching amount is required before the order is confirmed.
 
 ## Eligibility and disclosure
 

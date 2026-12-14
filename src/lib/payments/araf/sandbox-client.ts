@@ -50,6 +50,14 @@ const EVENT_STATUS: Record<string, ArafStatus | null> = {
 
 type ArafItem = { sku: string; name: string; quantity: number; unit_amount: number; category: string; vendor_reference: string };
 
+function customerNameFields(fullName: string) {
+  const [firstName, ...lastParts] = fullName.trim().split(/\s+/).filter(Boolean);
+  const lastName = lastParts.join(" ");
+  // ARAF accepts these fields optionally, with an 80-character limit each.
+  if (!firstName || firstName.length > 80 || lastName.length > 80) return {};
+  return { first_name: firstName, ...(lastName ? { last_name: lastName } : {}) };
+}
+
 function baseUrl() {
   return env().ARAF_BASE_URL || DEFAULT_BASE_URL;
 }
@@ -90,8 +98,26 @@ export const sandboxClient: ArafClient = {
   environment: "sandbox",
 
   async createSession(input) {
+    if (input.items.length < 1 || input.items.length > 50) {
+      throw new ArafUnavailableError("ARAF checkout requires between 1 and 50 cart items");
+    }
     const missing = input.items.filter((i) => !i.sku || !i.category || !i.vendorReference).map((i) => i.name);
     if (missing.length > 0) throw new ArafUnavailableError(`Pay with ARAF needs SKU, category and vendor for: ${missing.join(", ")}`);
+    const itemTotal = input.items.reduce((total, item) => total + item.unitPriceMinor * item.quantity, 0);
+    if (
+      !Number.isSafeInteger(input.amountMinor) ||
+      input.items.some((item) =>
+        !Number.isSafeInteger(item.unitPriceMinor) ||
+        item.unitPriceMinor <= 0 ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 1000
+      ) ||
+      !Number.isSafeInteger(itemTotal) ||
+      itemTotal !== input.amountMinor
+    ) {
+      throw new ArafUnavailableError("ARAF cart total must exactly equal the sum of item prices and quantities");
+    }
     const items: ArafItem[] = input.items.map((i) => ({
       sku: i.sku!,
       name: i.name,
@@ -112,17 +138,33 @@ export const sandboxClient: ArafClient = {
         currency: input.currency,
         amount: input.amountMinor,
         items,
-        customer: { email: input.customer.email, phone: input.customer.phone || undefined, first_name: input.customer.name || undefined },
+        customer: {
+          email: input.customer.email,
+          phone: input.customer.phone || undefined,
+          ...customerNameFields(input.customer.name),
+        },
         return_url: input.returnUrl,
         cancel_url: input.cancelUrl,
       }),
       signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => ({}))) as {
-      session_id?: string; application_reference?: string; checkout_url?: string; expires_at?: string; error?: { code?: string; message?: string };
+      session_id?: string;
+      application_reference?: string;
+      checkout_url?: string;
+      expires_at?: string;
+      error?: {
+        code?: string;
+        correlation_id?: string;
+        details?: { errors?: string[] };
+      };
     };
     if (!res.ok || !body.application_reference || !body.checkout_url) {
-      throw new ArafUnavailableError(`ARAF rejected the checkout: ${body.error?.code ?? res.status}`);
+      const code = body.error?.code ?? res.status;
+      const reasons = body.error?.details?.errors?.filter((reason) => typeof reason === "string").join(",");
+      const correlationId = body.error?.correlation_id ?? res.headers.get("x-correlation-id");
+      const diagnostics = [reasons, correlationId ? `correlation_id=${correlationId}` : undefined].filter(Boolean).join(" ");
+      throw new ArafUnavailableError(`ARAF rejected the checkout: ${code}${diagnostics ? ` (${diagnostics})` : ""}`);
     }
     return { externalSessionId: body.application_reference, checkoutUrl: body.checkout_url, expiresAt: body.expires_at ?? null };
   },
