@@ -73,8 +73,23 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     payload_redacted: redact(event),
   });
   if (dupErr) {
-    if (dupErr.code === "23505") return { status: 200 as const, duplicate: true };
-    throw dupErr;
+    if (dupErr.code !== "23505") throw dupErr;
+    const { data: prior, error: priorError } = await db.from("payment_events")
+      .select("process_status")
+      .eq("provider", "araf")
+      .eq("event_id", event.eventId)
+      .single();
+    if (priorError) throw priorError;
+    if (prior.process_status === "processed" || prior.process_status === "ignored") {
+      return { status: 200 as const, duplicate: true };
+    }
+    // A previous attempt may have failed transiently after recording the event.
+    // Reprocess it instead of acknowledging it and losing the Bank's retry.
+    const { error: retryUpdateError } = await db.from("payment_events")
+      .update({ process_status: "received", error: null, processed_at: null })
+      .eq("provider", "araf")
+      .eq("event_id", event.eventId);
+    if (retryUpdateError) throw retryUpdateError;
   }
 
   if (!session) {
