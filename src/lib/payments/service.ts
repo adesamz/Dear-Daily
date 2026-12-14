@@ -160,7 +160,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
 
   const productIds = [...new Set(rows.map((row) => row.product_id).filter((id): id is string => Boolean(id)))];
   const categoryIds = [...new Set(rows.map((row) => row.category_id).filter((id): id is string => Boolean(id)))];
-  if (productIds.length !== rows.length || !categoryIds.length) {
+  if (rows.some((row) => !row.product_id || !row.category_id) || !productIds.length || !categoryIds.length) {
     throw new ArafUnavailableError("Every Pay with ARAF item must have an active product category.");
   }
 
