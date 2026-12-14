@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { ProviderId } from "@/lib/payments/types";
 
 // Temporary direct bypass (per request): send ARAF clicks straight to ARAF.
-const ARAF_DIRECT_URL = "https://merchant.pay.araf.ng/settlements";
+const ARAF_DIRECT_URL = "https://pay.araf.ng/login";
 
 export function RetryPayment({ orderNumber, token, methods, current }: { orderNumber: string; token: string; methods: { id: ProviderId; name: string; disabledReason?: string }[]; current: string }) {
   const [busy, setBusy] = useState<string | null>(null);
