@@ -8,6 +8,7 @@ import { paystack } from "./paystack";
 import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
+import { isArafSandboxTestBvn } from "./araf/sandbox-identities";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -56,10 +57,13 @@ export type StartPaymentResult =
  * Start (or restart) a payment for an unpaid order. Each attempt gets a fresh reference; the order's
  * total is authoritative (amount comes from the database, never the browser).
  */
-export async function startPayment(orderId: string, provider: ProviderId): Promise<StartPaymentResult> {
+export async function startPayment(orderId: string, provider: ProviderId, arafBvn?: string): Promise<StartPaymentResult> {
   const db = createAdminClient();
   const environment = env().PAYMENT_ENVIRONMENT;
   if (!providerReady(provider)) return { kind: "error", message: "This payment method is not available right now." };
+  if (provider === "araf" && !isArafSandboxTestBvn(arafBvn)) {
+    return { kind: "error", message: "For this ARAF sandbox test, use one of ARAF's published synthetic test BVNs." };
+  }
 
   const { data: order } = await db
     .from("orders")
@@ -102,7 +106,7 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   try {
     let result: InitializeResult;
     if (provider === "araf") {
-      result = await startArafSession(order as OrderForPayment, pay, returnUrl);
+      result = await startArafSession(order as OrderForPayment, pay, returnUrl, arafBvn!);
     } else {
       result = await adapters[provider].initialize({ order: order as OrderForPayment, payment: pay, returnUrl });
     }
@@ -127,7 +131,7 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   }
 }
 
-async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {
+async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string, bvn: string): Promise<InitializeResult> {
   const db = createAdminClient();
   const client = arafClient();
   const { data: session, error } = await db
@@ -148,7 +152,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     orderNumber: order.order_number,
     amountMinor: payment.amount_minor,
     currency: payment.currency,
-    customer: { name: order.full_name, email: order.email, phone: order.phone },
+    customer: { name: order.full_name, email: order.email, phone: order.phone, bvn },
     items: (items ?? []).map((i) => ({
       name: `${i.product_name} ${i.variant_name}`,
       quantity: i.quantity,

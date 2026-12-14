@@ -10,6 +10,7 @@ import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { normaliseNigerianPhone } from "@/lib/phone";
 import { startPayment } from "@/lib/payments/service";
+import { isArafSandboxTestBvn } from "@/lib/payments/araf/sandbox-identities";
 import { loadCustomerOrder } from "@/lib/order-access";
 import type { ProviderId } from "@/lib/payments/types";
 
@@ -47,6 +48,8 @@ const checkoutSchema = z.object({
   payment_method: z.enum(["paystack", "flutterwave", "bank_transfer", "araf"]),
   save_address: z.boolean().optional(),
   marketing_consent: z.boolean().optional(),
+  // This is a published synthetic ARAF sandbox identifier only; never saved with the order.
+  araf_bvn: z.string().optional(),
   accept_terms: z.literal(true, { message: "Please accept the terms to continue" }),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
@@ -108,6 +111,13 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
     return { ok: false, error: "Please check the highlighted fields.", fieldErrors };
   }
   const data = parsed.data;
+  if (data.payment_method === "araf" && !isArafSandboxTestBvn(data.araf_bvn)) {
+    return {
+      ok: false,
+      error: "For this sandbox test, enter a published synthetic ARAF test BVN.",
+      fieldErrors: { araf_bvn: "Use an ARAF sandbox test BVN. Real BVNs are not accepted here." },
+    };
+  }
   const viewer = await getViewer();
   const cartId = await resolveCart(false);
   const cart = await getCart();
@@ -171,20 +181,27 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
   }
 
   const paymentPage = `/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`;
-  const result = await startPayment(order.order_id, data.payment_method as ProviderId);
+  const result = await startPayment(
+    order.order_id,
+    data.payment_method as ProviderId,
+    data.payment_method === "araf" ? data.araf_bvn : undefined,
+  );
   if (result.kind === "redirect") return { ok: true, redirect: result.url, orderNumber: order.order_number };
   // Instructions (bank transfer) or a provider error: the payment page shows details and retry options.
   return { ok: true, redirect: result.kind === "error" ? `${paymentPage}&error=${encodeURIComponent(result.message)}` : paymentPage, orderNumber: order.order_number };
 }
 
 /** Retry / switch payment method for an unpaid order (requires the tracking token). */
-export async function retryPaymentAction(orderNumber: string, token: string, provider: ProviderId): Promise<{ ok: boolean; redirect?: string; error?: string }> {
+export async function retryPaymentAction(orderNumber: string, token: string, provider: ProviderId, arafBvn?: string): Promise<{ ok: boolean; redirect?: string; error?: string }> {
   try {
     await enforceRateLimit("retry-payment", 10, 10 * 60_000);
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
   if (!["paystack", "flutterwave", "bank_transfer", "araf"].includes(provider)) return { ok: false, error: "Unknown payment method." };
+  if (provider === "araf" && !isArafSandboxTestBvn(arafBvn)) {
+    return { ok: false, error: "Use one of ARAF's published synthetic sandbox test BVNs. Real BVNs are not accepted here." };
+  }
   const order = await loadCustomerOrder(orderNumber, token);
   if (!order) return { ok: false, error: "Order not found." };
   if (order.payment_status === "paid") return { ok: true, redirect: `/checkout/confirmation?order=${order.order_number}&t=${order.tracking_token}` };
@@ -195,7 +212,7 @@ export async function retryPaymentAction(orderNumber: string, token: string, pro
     const { data: eligible } = await createAdminClient().rpc("araf_order_eligible", { p_order_id: order.id });
     if (!eligible) return { ok: false, error: "This order isn't eligible for Pay with ARAF." };
   }
-  const result = await startPayment(order.id, provider);
+  const result = await startPayment(order.id, provider, provider === "araf" ? arafBvn : undefined);
   if (result.kind === "error") return { ok: false, error: result.message };
   const page = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
   return { ok: true, redirect: result.kind === "redirect" ? result.url : page };

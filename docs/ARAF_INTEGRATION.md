@@ -34,6 +34,7 @@ Goods are released only when ARAF reports **`settled`** with a settlement record
 ## Sandbox checkout requirements
 
 - The API key must be a sandbox `sk_test_…` key with the `checkout:write` scope.
+- The demo accepts only the synthetic BVNs listed in [ARAF's sandbox guide](https://docs.pay.araf.ng/sandbox); the happy-path identity is `22200000001` with DOB `1990-04-12`. Real BVNs are rejected. The BVN is submitted only in the server-to-server session request and is not included in the order record or application logs.
 - The partner, vendor (`ARAF_VENDOR_REFERENCE`) and item categories must be active/approved in ARAF sandbox.
 - ARAF requires `amount` to equal the sum of `unit_amount × quantity` for all items. Dear and Daily must not silently alter product prices to force this match. Cart discounts, delivery fees, or taxes therefore need an ARAF-approved representation before those carts can be financed.
 - The exact origins of both `return_url` and `cancel_url` must be approved for the partner. ARAF's docs say origin changes are handled by the Bank's onboarding team. Demo origin: `https://dear-daily-demo.vercel.app`.

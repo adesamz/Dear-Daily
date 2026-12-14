@@ -17,7 +17,7 @@ export type ArafCreateSessionInput = {
   orderNumber: string;
   amountMinor: number;
   currency: string;
-  customer: { name: string; email: string; phone: string }; // only what is needed to start ARAF's hosted journey
+  customer: { name: string; email: string; phone: string; bvn?: string }; // sandbox BVN is transient and never stored
   items: { name: string; quantity: number; unitPriceMinor: number; sku?: string; category?: string; vendorReference?: string }[];
   returnUrl: string;
   cancelUrl: string;
