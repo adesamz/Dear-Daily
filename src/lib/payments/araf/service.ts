@@ -147,12 +147,12 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     },
   });
 
+  const permanent = Boolean(error && /ARAF_INVALID_TRANSITION|ARAF_SETTLEMENT_DETAILS_REQUIRED/.test(error.message));
   await db.from("payment_events")
-    .update({ process_status: error ? "failed" : "processed", error: error?.message ?? null, processed_at: new Date().toISOString() })
+    .update({ process_status: error ? (permanent ? "ignored" : "failed") : "processed", error: error?.message ?? null, processed_at: new Date().toISOString() })
     .eq("provider", "araf").eq("event_id", event.eventId);
 
   if (error) {
-    const permanent = /ARAF_INVALID_TRANSITION|ARAF_SETTLEMENT_DETAILS_REQUIRED/.test(error.message);
     logger.error("araf.apply_failed", { error: error.message, eventType: event.eventType ?? event.status });
     return { status: permanent ? (200 as const) : (500 as const) };
   }
