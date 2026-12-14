@@ -32,6 +32,12 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
       .eq("external_session_id", event.externalSessionId);
     session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
     lookupError = result.error;
+  } else if (event.applicationReference) {
+    const result = await db.from("araf_checkout_sessions")
+      .select("id, order_id, payments(reference)")
+      .eq("external_application_reference", event.applicationReference);
+    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
+    lookupError = result.error;
   } else if (event.merchantOrderReference) {
     const result = await db.from("araf_checkout_sessions")
       .select("id, order_id, payments(reference), orders!inner(order_number)")
