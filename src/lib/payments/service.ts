@@ -196,7 +196,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
   });
   await db
     .from("araf_checkout_sessions")
-    .update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt })
+    .update({ external_session_id: created.externalSessionId, external_application_reference: created.applicationReference ?? null, checkout_url: created.checkoutUrl, expires_at: created.expiresAt })
     .eq("id", session.id);
   await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "system", p_data: { external_session_id: created.externalSessionId } });
   return { kind: "redirect", url: created.checkoutUrl };
