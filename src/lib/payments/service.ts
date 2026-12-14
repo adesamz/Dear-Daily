@@ -186,7 +186,11 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     };
   });
 
-  // The gateway accepts positive item lines only. Do not disguise discounts, delivery or tax as goods.
+  // The gateway accepts positive integer-kobo item lines only. Do not disguise adjustments as goods.
+  if (items.some((item) => !Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor <= 0
+    || !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 1000)) {
+    throw new ArafUnavailableError("The order contains an item price or quantity that Pay with ARAF cannot accept.");
+  }
   const itemTotal = items.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0);
   if (payment.currency !== "NGN") throw new ArafUnavailableError("Pay with ARAF checkout currently supports NGN orders only.");
   if (!Number.isSafeInteger(itemTotal) || itemTotal !== payment.amount_minor) {
