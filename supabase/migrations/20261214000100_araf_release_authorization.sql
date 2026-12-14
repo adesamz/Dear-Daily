@@ -3,10 +3,15 @@ alter table public.payment_events
   add column if not exists resource_version bigint;
 
 alter table public.araf_checkout_sessions
+  add column if not exists external_application_reference text,
   add column if not exists release_reference text,
   add column if not exists release_status text check (release_status is null or release_status in ('AUTHORIZED', 'SUSPENDED', 'CONSUMED', 'REVOKED')),
   add column if not exists release_authorized boolean not null default false,
   add column if not exists release_authorized_at timestamptz;
+
+create unique index if not exists araf_checkout_sessions_application_reference_idx
+  on public.araf_checkout_sessions(external_application_reference)
+  where external_application_reference is not null;
 
 create index if not exists payment_events_araf_resource_version_idx
   on public.payment_events(provider, reference, resource_version desc)
