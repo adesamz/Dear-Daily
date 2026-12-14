@@ -120,12 +120,12 @@ function verifyGatewaySignature(rawBody: string, headers: Headers) {
   if (timestamp === null || signatures.length === 0) throw new ArafUnavailableError("Malformed ARAF-Signature header");
   if (Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300) throw new ArafUnavailableError("Stale ARAF webhook signature");
   const timestampHeader = headers.get("ARAF-Timestamp");
-  if (timestampHeader && timestampHeader !== String(timestamp)) throw new ArafUnavailableError("ARAF webhook timestamp headers do not match");
+  if (!timestampHeader || timestampHeader !== String(timestamp)) throw new ArafUnavailableError("Missing or mismatched ARAF-Timestamp header");
   const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
   if (!signatures.some((signature) => safeSignatureEqual(signature, expected))) {
     throw new ArafUnavailableError("Invalid ARAF webhook signature");
   }
-  return headers.get("ARAF-Event-Id");
+  const eventId = headers.get("ARAF-Event-Id");\n  if (!eventId) throw new ArafUnavailableError("Missing ARAF-Event-Id header");\n  return eventId;
 }
 
 export async function verifyReleaseAuthorization(reference: string, expectedOrderNumber: string, expectedAmountMinor: number) {
