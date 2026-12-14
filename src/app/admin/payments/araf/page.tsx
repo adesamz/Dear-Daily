@@ -34,7 +34,7 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
     <>
       <PageHeader title="Pay with ARAF" back={{ href: "/admin/payments", label: "Payments" }} description="Alternative financing checkout. Approval by ARAF is not payment — orders are released only after a verified settlement event for the exact amount." />
       <div className={`mb-6 rounded-2xl p-5 text-sm ring-1 ${available ? "bg-[#fdf1d8] ring-[#ecd29a]" : "bg-white ring-border"}`}>
-        <p className="font-semibold text-plum">Integration status: {mode === "simulator" ? (available ? "Simulator (development only)" : "Simulator configured but disabled in production") : mode === "live" ? (LIVE_ARAF_IMPLEMENTED ? "Live" : "Live mode requested — not implemented") : "Disabled"}</p>
+        <p className="font-semibold text-plum">Integration status: {mode === "sandbox" ? (available ? "Sandbox (test mode)" : "Sandbox configured but unavailable in this environment") : mode === "simulator" ? "Simulator mode is no longer supported (use sandbox)" : mode === "live" ? (LIVE_ARAF_IMPLEMENTED ? "Live" : "Live mode requested — not implemented") : "Disabled"}</p>
         <p className="mt-1 text-ink-muted">
           {LIVE_ARAF_IMPLEMENTED ? "" : "The live ARAF connection has not been built: it needs ARAF's official API documentation, sandbox credentials and a signed agreement. "}
           Simulator sessions are tagged “sandbox” and never count towards live revenue. Checkout shows ARAF only when the provider is enabled, the mode is available and the order is eligible.

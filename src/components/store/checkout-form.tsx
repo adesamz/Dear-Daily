@@ -15,7 +15,6 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
-import { openArafPanel } from "@/lib/payments/araf/embedded";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -188,10 +187,7 @@ export function CheckoutForm(props: {
         return;
       }
       await refresh();
-      if (v.payment_method === "araf" && (await openArafPanel(res.redirect, () => window.location.assign("/account/orders")))) {
-        setSubmitting(false);
-        return;
-      }
+      // Redirect to the payment provider (Pay with ARAF returns a real checkout_url in sandbox/live).
       window.location.assign(res.redirect);
     } catch {
       setServerError("Something went wrong. Your card has not been charged. Please try again.");
@@ -209,7 +205,7 @@ export function CheckoutForm(props: {
         <section className="rounded-[2rem] bg-white p-6 ring-1 ring-border sm:p-8" aria-labelledby="s1">
           <h2 id="s1" className="font-display text-2xl text-plum"><span className="mr-2 text-berry-700">1</span>Your details</h2>
           {!props.signedIn && (
-            <p className="mt-2 text-sm text-ink-muted">Have an account? <Link className="font-semibold text-plum underline" href="/login?next=/checkout">Sign in</Link> for faster checkout — or continue as a guest.</p>
+            <p className="mt-2 text-sm text-ink-muted">Have an account? <Link className="font-semibold text-plum underline" href="/login?next=/checkout">Sign in</Link> to continue to checkout.</p>
           )}
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Field label="Full name" htmlFor="full_name" error={err("full_name")} className="sm:col-span-2"><Input id="full_name" autoComplete="name" {...register("full_name")} {...aria("full_name")} /></Field>

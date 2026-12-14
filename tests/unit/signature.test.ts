@@ -7,7 +7,7 @@ import { flutterwave } from "@/lib/payments/flutterwave";
 const SECRET = "unit-test-araf-webhook-secret";
 const body = JSON.stringify({ eventId: "evt_1", externalSessionId: "sim_1", status: "settled" });
 
-describe("ARAF simulator webhook signatures", () => {
+describe("ARAF webhook signatures", () => {
   it("accepts a fresh, correctly signed body", () => expect(verifySignature(SECRET, body, signPayload(SECRET, body)).ok).toBe(true));
   it("rejects a tampered body", () => expect(verifySignature(SECRET, body.replace("settled", "approved"), signPayload(SECRET, body)).ok).toBe(false));
   it("rejects the wrong secret", () => expect(verifySignature(SECRET, body, signPayload("other", body)).ok).toBe(false));

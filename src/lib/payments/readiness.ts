@@ -27,10 +27,11 @@ export function providerReadiness(bank?: { bank_name?: string | null; account_na
   out.push({ id: "bank_transfer", label: "Bank transfer", ready: bankMissing.length === 0, missing: bankMissing, mode: "manual verification" });
 
   const arafMissing: string[] = [];
-  if (e.ARAF_MODE === "disabled") arafMissing.push("ARAF_MODE (simulator for development)");
+  if (e.ARAF_MODE === "disabled") arafMissing.push("ARAF_MODE (sandbox for testing, live only after Bank approval)");
+  if (e.ARAF_MODE === "simulator") arafMissing.push("ARAF_MODE=simulator is no longer supported; use sandbox");
   if (e.ARAF_MODE === "live" && !LIVE_ARAF_IMPLEMENTED) arafMissing.push("a live ARAF integration (needs ARAF's official API documentation and credentials)");
-  if (e.ARAF_MODE === "simulator" && !arafAvailable()) arafMissing.push("APP_ENV=development or demo (the simulator is disabled on the production shop)");
-  out.push({ id: "araf", label: "Pay with ARAF", ready: arafAvailable(), missing: arafMissing, mode: e.ARAF_MODE === "simulator" ? "simulator" : e.ARAF_MODE });
+  if (e.ARAF_MODE === "sandbox" && e.APP_ENV === "production") arafMissing.push("sandbox is disabled on the production shop");
+  out.push({ id: "araf", label: "Pay with ARAF", ready: arafAvailable(), missing: arafMissing, mode: e.ARAF_MODE });
 
   out.push({ id: "resend", label: "Email (Resend)", ready: has(e.RESEND_API_KEY) && has(e.EMAIL_FROM), missing: [...(has(e.RESEND_API_KEY) ? [] : ["RESEND_API_KEY"]), ...(has(e.EMAIL_FROM) ? [] : ["EMAIL_FROM"])], mode: has(e.RESEND_API_KEY) ? "configured" : "emails are queued but not sent" });
   out.push({ id: "termii", label: "SMS (Termii)", ready: has(e.TERMII_API_KEY) && has(e.TERMII_SENDER_ID), missing: [...(has(e.TERMII_API_KEY) ? [] : ["TERMII_API_KEY"]), ...(has(e.TERMII_SENDER_ID) ? [] : ["TERMII_SENDER_ID"])], mode: has(e.TERMII_API_KEY) ? "configured" : "SMS are queued but not sent" });

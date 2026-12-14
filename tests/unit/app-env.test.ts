@@ -20,17 +20,16 @@ describe("APP_ENV: demo vs production", () => {
     process.env = { ...saved };
   });
 
-  it("defaults a production build to the real shop (simulator off)", async () => {
-    const m = await load({ NODE_ENV: "production", ARAF_MODE: "simulator" });
+  it("defaults a production build to the real shop (ARAF sandbox/simulator off)", async () => {
+    const m = await load({ NODE_ENV: "production", ARAF_MODE: "sandbox" });
     expect(m.env().APP_ENV).toBe("production");
     expect(m.env().ARAF_MODE).toBe("disabled");
-    expect(m.arafSimulatorPermitted()).toBe(false);
   });
 
-  it("allows the ARAF simulator on the demo even though Vercel builds with NODE_ENV=production", async () => {
-    const m = await load({ NODE_ENV: "production", APP_ENV: "demo", ARAF_MODE: "simulator" });
+  it("allows ARAF sandbox on the demo (never on the real shop)", async () => {
+    const m = await load({ NODE_ENV: "production", APP_ENV: "demo", ARAF_MODE: "sandbox" });
     expect(m.isDemo()).toBe(true);
-    expect(m.arafSimulatorPermitted()).toBe(true);
+    expect(m.env().ARAF_MODE).toBe("sandbox");
   });
 
   it("never lets the demo take real money", async () => {
@@ -52,8 +51,8 @@ describe("APP_ENV: demo vs production", () => {
     expect(m.env().FLUTTERWAVE_SECRET_KEY).toBe("FLWSECK_TEST-abc");
   });
 
-  it("refuses the simulator on production even when asked for", async () => {
-    const m = await load({ NODE_ENV: "production", APP_ENV: "production", ARAF_MODE: "simulator" });
-    expect(m.arafSimulatorPermitted()).toBe(false);
+  it("refuses ARAF sandbox on production even when asked for", async () => {
+    const m = await load({ NODE_ENV: "production", APP_ENV: "production", ARAF_MODE: "sandbox" });
+    expect(m.env().ARAF_MODE).toBe("disabled");
   });
 });

@@ -49,7 +49,7 @@ export function env(): Env {
   }
   const data: Env = { ...parsed.data, APP_ENV: parsed.data.APP_ENV ?? (parsed.data.NODE_ENV === "production" ? "production" : "development") };
   if (data.APP_ENV === "production" && (data.ARAF_MODE === "simulator" || data.ARAF_MODE === "sandbox")) {
-    // The ARAF simulator and sandbox must never run on the real shop.
+    // ARAF sandbox/simulator must never run on the real shop.
     data.ARAF_MODE = "disabled";
   }
   if (data.APP_ENV === "demo") {
@@ -71,7 +71,7 @@ export function appEnv(): AppEnv {
 
 export const isDemo = () => env().APP_ENV === "demo";
 
-/** The ARAF simulator runs in development and on the demo — never on the real shop. */
-export const arafSimulatorPermitted = () => env().ARAF_MODE === "simulator" && env().APP_ENV !== "production";
+/** @deprecated Simulator removed. Kept only so old imports fail loudly during refactors. */
+export const arafSimulatorPermitted = () => false;
 
 export const siteUrl = () => env().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");

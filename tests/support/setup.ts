@@ -21,7 +21,7 @@ Object.assign(process.env, {
   PAYSTACK_SECRET_KEY: "sk_test_unit_tests_only_not_a_real_key",
   FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-unit-tests-only",
   FLUTTERWAVE_WEBHOOK_HASH: "unit-test-webhook-hash",
-  ARAF_MODE: "simulator",
+  ARAF_MODE: "sandbox",
   ARAF_WEBHOOK_SECRET: "unit-test-araf-webhook-secret",
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
 });
