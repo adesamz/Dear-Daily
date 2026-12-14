@@ -29,24 +29,33 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   if (event.externalSessionId) {
     const result = await db.from("araf_checkout_sessions")
       .select("id, order_id, payments(reference)")
-      .eq("external_session_id", event.externalSessionId);
-    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
+      .eq("external_session_id", event.externalSessionId)
+      .maybeSingle();
+    session = result.data as unknown as SessionLookup | null;
     lookupError = result.error;
-  } else if (event.applicationReference) {
+    if (lookupError) throw lookupError;
+  }
+  // Some lifecycle events omit checkout_session_id; the application reference is the exact fallback.
+  if (!session && event.applicationReference) {
     const result = await db.from("araf_checkout_sessions")
       .select("id, order_id, payments(reference)")
-      .eq("external_application_reference", event.applicationReference);
-    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
+      .eq("external_application_reference", event.applicationReference)
+      .maybeSingle();
+    session = result.data as unknown as SessionLookup | null;
     lookupError = result.error;
-  } else if (event.merchantOrderReference) {
+    if (lookupError) throw lookupError;
+  }
+  // Last-resort recovery for a session whose API response could not be persisted locally.
+  if (!session && event.merchantOrderReference) {
     const result = await db.from("araf_checkout_sessions")
-      .select("id, order_id, payments(reference), orders!inner(order_number)")
+      .select("id, order_id, payments(reference)")
       .eq("orders.order_number", event.merchantOrderReference)
       .order("created_at", { ascending: false })
-      .limit(1);
-    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
+      .limit(1)
+      .maybeSingle();
+    session = result.data as unknown as SessionLookup | null;
     lookupError = result.error;
-  } else {
+  } else if (!session && !event.externalSessionId && !event.applicationReference) {
     return { status: 200 as const };
   }
   if (lookupError) throw lookupError;
