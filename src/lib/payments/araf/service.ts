@@ -19,13 +19,18 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     return { status: 401 as const };
   }
 
-  let matches: Array<{ id: string; order_id: string; payments: { reference: string } | null }> | null = null;
+  type SessionLookup = {
+    id: string;
+    order_id: string;
+    payments: { reference: string } | { reference: string }[] | null;
+  };
+  let session: SessionLookup | null = null;
   let lookupError: { message: string } | null = null;
   if (event.externalSessionId) {
     const result = await db.from("araf_checkout_sessions")
       .select("id, order_id, payments(reference)")
       .eq("external_session_id", event.externalSessionId);
-    matches = result.data as typeof matches;
+    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
     lookupError = result.error;
   } else if (event.merchantOrderReference) {
     const result = await db.from("araf_checkout_sessions")
@@ -33,14 +38,13 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
       .eq("orders.order_number", event.merchantOrderReference)
       .order("created_at", { ascending: false })
       .limit(1);
-    matches = result.data as typeof matches;
+    session = ((result.data ?? []) as unknown as SessionLookup[])[0] ?? null;
     lookupError = result.error;
   } else {
     return { status: 200 as const };
   }
   if (lookupError) throw lookupError;
-  const session = matches?.[0];
-  const reference = session?.payments?.reference ?? null;
+  const paymentRelation = session?.payments;\n  const reference = Array.isArray(paymentRelation) ? paymentRelation[0]?.reference ?? null : paymentRelation?.reference ?? null;
 
   const { data: latestVersion } = reference
     ? await db.from("payment_events").select("resource_version")
