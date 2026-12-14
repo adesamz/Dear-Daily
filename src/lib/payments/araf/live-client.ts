@@ -137,11 +137,17 @@ export async function verifyReleaseAuthorization(reference: string, expectedOrde
     release_authorized: boolean;
     merchant_order_reference: string;
     authorized_amount: number;
+    currency: string;
+    livemode: boolean;
   }>(`/releases/${encodeURIComponent(reference)}`);
-  if (result.merchant_order_reference !== expectedOrderNumber || result.authorized_amount !== expectedAmountMinor) {
+  const expectedLiveMode = config().environment === "production";
+  if (result.reference !== reference || result.merchant_order_reference !== expectedOrderNumber || result.authorized_amount !== expectedAmountMinor) {
     throw new ArafUnavailableError("Pay with ARAF release authorization does not match this order.");
   }
-  if (result.status === "AUTHORIZED" && result.release_authorized !== true) {
+  if (result.currency !== "NGN" || result.livemode !== expectedLiveMode) {
+    throw new ArafUnavailableError("Pay with ARAF release authorization environment or currency does not match this order.");
+  }
+  if (result.release_authorized !== (result.status === "AUTHORIZED")) {
     throw new ArafUnavailableError("Pay with ARAF release authorization response is inconsistent.");
   }
   return { reference: result.reference, status: result.status, authorized: result.status === "AUTHORIZED" && result.release_authorized === true };
