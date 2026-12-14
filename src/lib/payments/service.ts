@@ -69,6 +69,26 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   if (!order) return { kind: "error", message: "Order not found." };
   if (order.environment !== environment) return { kind: "error", message: "This order belongs to a different payment environment." };
 
+  // Reuse an active hosted ARAF session on repeat clicks instead of creating a second application.
+  if (provider === "araf" && order.payment_status === "pending") {
+    const { data: existingSession, error: sessionLookupError } = await db
+      .from("araf_checkout_sessions")
+      .select("checkout_url, expires_at, payments!inner(reference, status)")
+      .eq("order_id", orderId)
+      .in("status", ["initiated", "application_pending", "application_in_progress", "under_review", "offer_available", "offer_accepted", "settlement_pending"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (sessionLookupError) return { kind: "error", message: "We couldn't check your existing Pay with ARAF session. Please try again." };
+    const relatedPayment = Array.isArray(existingSession?.payments) ? existingSession.payments[0] : existingSession?.payments;
+    const stillValid = existingSession?.checkout_url
+      && (!existingSession.expires_at || new Date(existingSession.expires_at).getTime() > Date.now())
+      && relatedPayment?.status === "pending";
+    if (stillValid) {
+      return { kind: "redirect", url: existingSession.checkout_url!, reference: relatedPayment.reference };
+    }
+  }
+
   // Re-use a pending bank transfer rather than creating duplicates.
   if (provider === "bank_transfer") {
     const { data: existing } = await db
