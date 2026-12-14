@@ -43,6 +43,8 @@ Until order-level discounts, delivery fees and taxes can be represented under an
 
 **Customer equity is not implemented in this first checkout release.** The session does not send `customer_equity_amount`, and Dear and Daily does not collect or confirm an equity/down-payment contribution. Do not enable an ARAF vendor/product configuration that requires merchant-collected equity for this integration. If the Bank's decision requires equity or the vendor-payment amount is lower than the full order total, the current settlement reconciliation intentionally refuses to mark the order paid; the equity collection and confirmation flow must be added before supporting that case.
 
+**Partial-eligibility cart revision is also not implemented yet.** When the Bank offers financing below the full cart and equity is not enabled, Pay with ARAF expects the merchant to revise the cart and create a replacement session using `revises_session_id`. Dear and Daily does not yet perform that cart-revision flow. A return to the store without a confirmed full settlement must remain unpaid and must not be treated as a completed order.
+
 ## Webhooks and financial state
 
 The webhook endpoint is `POST /api/webhooks/araf`. It verifies the exact raw request body using `ARAF-Signature` (`t=…,v1=…`), HMAC-SHA256, a 300-second tolerance, and constant-time comparison. It checks `ARAF-Event-Id` against the signed payload, matches the `livemode` flag to the configured key, de-duplicates by event ID, and ignores stale `resource_version` values.
