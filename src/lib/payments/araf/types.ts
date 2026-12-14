@@ -18,8 +18,8 @@ export type ArafCreateSessionInput = {
   currency: string;
   vendorReference: string;
   customer: { name: string; email: string; phone: string };
-  /** Each amount is a line total (quantity is therefore 1); original quantity is included in the label. */
-  items: { sku: string; name: string; category: string; quantity: 1; unitPriceMinor: number }[];
+  /** Item quantities and unit prices are sent separately; amounts are integer kobo. */
+  items: { sku: string; name: string; category: string; quantity: number; unitPriceMinor: number }[];
   returnUrl: string;
   cancelUrl: string;
 };
