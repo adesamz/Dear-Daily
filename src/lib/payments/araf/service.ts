@@ -48,7 +48,7 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
   // Last-resort recovery for a session whose API response could not be persisted locally.
   if (!session && event.merchantOrderReference) {
     const result = await db.from("araf_checkout_sessions")
-      .select("id, order_id, payments(reference)")
+      .select("id, order_id, payments(reference), orders!inner(order_number)")
       .eq("orders.order_number", event.merchantOrderReference)
       .order("created_at", { ascending: false })
       .limit(1)
