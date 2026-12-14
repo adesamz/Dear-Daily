@@ -128,6 +128,23 @@ function verifyGatewaySignature(rawBody: string, headers: Headers) {
   return headers.get("ARAF-Event-Id");
 }
 
+export async function verifyReleaseAuthorization(reference: string, expectedOrderNumber: string, expectedAmountMinor: number) {
+  const result = await request<{
+    reference: string;
+    status: "AUTHORIZED" | "SUSPENDED" | "CONSUMED" | "REVOKED";
+    release_authorized: boolean;
+    merchant_order_reference: string;
+    authorized_amount: number;
+  }>(`/releases/${encodeURIComponent(reference)}`);
+  if (result.merchant_order_reference !== expectedOrderNumber || result.authorized_amount !== expectedAmountMinor) {
+    throw new ArafUnavailableError("Pay with ARAF release authorization does not match this order.");
+  }
+  if (result.status === "AUTHORIZED" && result.release_authorized !== true) {
+    throw new ArafUnavailableError("Pay with ARAF release authorization response is inconsistent.");
+  }
+  return { reference: result.reference, status: result.status, authorized: result.status === "AUTHORIZED" && result.release_authorized === true };
+}
+
 export const liveClient: ArafClient = {
   get environment() {
     return config().environment;
