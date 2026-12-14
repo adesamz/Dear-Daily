@@ -31,7 +31,11 @@ The API host is derived from the key prefix:
 4. The shopper is redirected to the `checkout_url` returned by Pay with ARAF. Pay with ARAF owns the customer identity/OTP/financing journey.
 5. Return redirects are not treated as proof of payment. Signed webhooks update the order lifecycle.
 
-The partner API requires positive item lines whose total equals the checkout amount. Until order-level discounts, delivery fees and taxes can be represented under an approved Pay with ARAF line-item policy, Dear and Daily refuses ARAF checkout for orders where those adjustments make the item-line total differ from the payable order total. The customer can select another payment method. It does not falsify item prices or categories to force a match.
+The partner API requires positive item lines whose total equals the checkout amount. Dear and Daily sends the actual item quantities, unit prices and category slugs; each product must be marked ARAF-eligible and its category must be active and permitted for the approved vendor. Confirm that Dear and Daily category slugs match the category list approved for vendor reference `self`.
+
+Until order-level discounts, delivery fees and taxes can be represented under an approved Pay with ARAF line-item policy, Dear and Daily refuses ARAF checkout for orders where those adjustments make the item-line total differ from the payable order total. The customer can select another payment method. It does not falsify item prices or categories to force a match.
+
+**Customer equity is not implemented in this first checkout release.** The session does not send `customer_equity_amount`, and Dear and Daily does not collect or confirm an equity/down-payment contribution. Do not enable an ARAF vendor/product configuration that requires merchant-collected equity for this integration. If the Bank's decision requires equity or the vendor-payment amount is lower than the full order total, the current settlement reconciliation intentionally refuses to mark the order paid; the equity collection and confirmation flow must be added before supporting that case.
 
 ## Webhooks and financial state
 
