@@ -3,11 +3,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redact } from "@/lib/redact";
 import { logger } from "@/lib/logger";
 import { arafClient } from "./index";
+import { verifyReleaseAuthorization } from "./live-client";
 
 /**
  * Apply a verified Pay with ARAF webhook.
- * Financing approval and vendor payment are distinct events; only vendor.payment_confirmed
- * maps to the settlement transition. Goods release remains a separate Bank authorisation.
+ * Financing approval, vendor payment and goods release are separate lifecycle events.
  */
 export async function handleArafWebhook(rawBody: string, headers: Headers) {
   const db = createAdminClient();
@@ -19,38 +19,45 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     return { status: 401 as const };
   }
 
-  let sessionQuery = db
-    .from("araf_checkout_sessions")
-    .select("id, status, payment_id, payments(reference), orders!inner(order_number)");
-
-  let matches: unknown[] | null = null;
+  let matches: Array<{ id: string; order_id: string; payments: { reference: string } | null }> | null = null;
   let lookupError: { message: string } | null = null;
   if (event.externalSessionId) {
     const result = await db.from("araf_checkout_sessions")
-      .select("id, status, payment_id, payments(reference), orders!inner(order_number)")
+      .select("id, order_id, payments(reference)")
       .eq("external_session_id", event.externalSessionId);
-    matches = result.data;
+    matches = result.data as typeof matches;
     lookupError = result.error;
   } else if (event.merchantOrderReference) {
     const result = await db.from("araf_checkout_sessions")
-      .select("id, status, payment_id, payments(reference), orders!inner(order_number)")
+      .select("id, order_id, payments(reference), orders!inner(order_number)")
       .eq("orders.order_number", event.merchantOrderReference)
       .order("created_at", { ascending: false })
       .limit(1);
-    matches = result.data;
+    matches = result.data as typeof matches;
     lookupError = result.error;
   } else {
     return { status: 200 as const };
   }
   if (lookupError) throw lookupError;
-  const session = Array.isArray(matches) ? matches[0] : matches;
-  const reference = (session?.payments as unknown as { reference: string } | null)?.reference ?? null;
+  const session = matches?.[0];
+  const reference = session?.payments?.reference ?? null;
+
+  const { data: latestVersion } = reference
+    ? await db.from("payment_events").select("resource_version")
+        .eq("provider", "araf").eq("reference", reference)
+        .not("resource_version", "is", null)
+        .order("resource_version", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const stale = event.resourceVersion !== null && event.resourceVersion !== undefined
+    && latestVersion?.resource_version !== null && latestVersion?.resource_version !== undefined
+    && event.resourceVersion <= latestVersion.resource_version;
 
   const { error: dupErr } = await db.from("payment_events").insert({
     provider: "araf",
     event_id: event.eventId,
     event_type: event.eventType ?? event.status ?? "unknown",
     reference,
+    resource_version: event.resourceVersion ?? null,
     signature_valid: true,
     payload_redacted: redact(event),
   });
@@ -65,7 +72,35 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     return { status: 200 as const };
   }
 
-  // Informational events (e.g. goods.release_authorized) are recorded but never treated as payment.
+  if (stale) {
+    await db.from("payment_events").update({ process_status: "ignored", error: "stale resource_version", processed_at: new Date().toISOString() })
+      .eq("provider", "araf").eq("event_id", event.eventId);
+    return { status: 200 as const, stale: true };
+  }
+
+  // Release authorisation is verified against the API, never trusted from a webhook or redirect alone.
+  if (event.eventType === "goods.release_authorized" || event.eventType === "goods.release_suspended") {
+    if (!event.releaseReference || !event.merchantOrderReference) {
+      await db.from("payment_events").update({ process_status: "failed", error: "missing release reference or order reference" })
+        .eq("provider", "araf").eq("event_id", event.eventId);
+      return { status: 200 as const };
+    }
+    const { data: order, error: orderError } = await db.from("orders")
+      .select("order_number, total_minor").eq("id", session.order_id).single();
+    if (orderError || !order) throw orderError ?? new Error("ARAF order not found");
+    const verified = await verifyReleaseAuthorization(event.releaseReference, order.order_number, Number(order.total_minor));
+    await db.from("araf_checkout_sessions").update({
+      release_reference: verified.reference,
+      release_status: verified.status,
+      release_authorized: verified.authorized,
+      release_authorized_at: verified.authorized ? new Date().toISOString() : null,
+    }).eq("id", session.id);
+    await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
+      .eq("provider", "araf").eq("event_id", event.eventId);
+    return { status: 200 as const };
+  }
+
+  // Informational events (notably financing approval) cannot mark an order paid.
   if (!event.status) {
     await db.from("payment_events").update({ process_status: "processed", processed_at: new Date().toISOString() })
       .eq("provider", "araf").eq("event_id", event.eventId);
@@ -81,7 +116,6 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
       settlement_amount_minor: event.settlement?.amountMinor,
       currency: event.settlement?.currency,
       offer_summary: event.offerSummary ? redact(event.offerSummary) : undefined,
-      release_reference: event.releaseReference,
       event_type: event.eventType,
       resource_version: event.resourceVersion,
     },
