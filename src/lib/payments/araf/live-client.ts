@@ -187,6 +187,7 @@ export const liveClient: ArafClient = {
 
     const result = await request<{
       session_id: string;
+      application_reference?: string;
       checkout_url: string;
       expires_at?: string | null;
       livemode: boolean;
@@ -205,6 +206,7 @@ export const liveClient: ArafClient = {
     }
     return {
       externalSessionId: result.session_id,
+      applicationReference: result.application_reference ?? null,
       checkoutUrl: result.checkout_url,
       expiresAt: result.expires_at ?? null,
     };
@@ -255,6 +257,7 @@ export const liveClient: ArafClient = {
       eventId,
       eventType,
       externalSessionId: typeof data.checkout_session_id === "string" ? data.checkout_session_id : null,
+      applicationReference: typeof data.application_reference === "string" ? data.application_reference : null,
       merchantOrderReference: typeof data.merchant_order_reference === "string" ? data.merchant_order_reference : null,
       resourceVersion: typeof payload.resource_version === "number" ? payload.resource_version : null,
       livemode: payload.livemode,
