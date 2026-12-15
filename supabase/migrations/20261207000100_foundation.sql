@@ -372,7 +372,7 @@ insert into public.site_settings (key, value, is_public, description) values
   ('tax', jsonb_build_object('enabled', false, 'rate_bp', 750, 'label', 'VAT', 'inclusive', true), true, 'Tax configuration'),
   ('bank_transfer', jsonb_build_object('bank_name', null, 'account_name', null, 'account_number', null,
       'instructions', 'Use your order number as the transfer narration.', 'expiry_hours', 24), true, 'Bank transfer details'),
-  ('araf', jsonb_build_object('display', false, 'min_order_minor', 5000000, 'max_order_minor', null,
+  ('araf', jsonb_build_object('display', false, 'min_order_minor', 2000000, 'max_order_minor', null,
       'eligible_category_ids', jsonb_build_array(), 'eligible_product_ids', jsonb_build_array(),
       'disclosure', 'Pay with ARAF is an alternative financing option provided by ARAF. Eligibility, terms and approval are determined by ARAF. An approved application does not complete your purchase until ARAF settles the payment.'),
       true, 'Pay with ARAF eligibility'),
