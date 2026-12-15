@@ -7,6 +7,8 @@ import { OrderSummaryCard } from "@/components/store/order-summary";
 import { Button } from "@/components/ui/button";
 import { AutoRefresh } from "@/components/store/auto-refresh";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Your order",
   robots: { index: false, follow: false },
