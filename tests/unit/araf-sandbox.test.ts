@@ -46,6 +46,7 @@ describe("ARAF sandbox webhook verification", () => {
       vendor_payment_amount: 45000000,
       currency: "NGN",
       simulated: true,
+      livemode: false,
     }), { status: 200 }));
     const { raw, headers } = signed({
       ...release,
