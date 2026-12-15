@@ -13,7 +13,7 @@ ARAF (financing) can approve a customer before any money moves. Dear and Daily t
 - `offer_accepted`
 - `settlement_pending`
 
-Goods are released only when ARAF reports **`settled`** with a settlement record whose amount (kobo) and currency equal the order total. The event must also be signed and arrive in a valid transition order. Anything else leaves the order unpaid:
+Goods are released only after a signed `goods.release_authorized` event is received and Dear & Daily independently retrieves `GET /api/v1/releases/{reference}` from Pay with ARAF. The API record must confirm an active, simulated release, confirmed vendor payment, matching application/order references, and the correct amount and currency. The settlement reference stored in Dear & Daily is the vendor payment reference, not the release reference. Anything else leaves the order unpaid:
 - a wrong amount gives `amount_mismatch` plus a reconciliation row;
 - skipping states is rejected by `araf_transition_allowed`;
 - a bad or stale signature gets HTTP 401;
@@ -58,6 +58,7 @@ The checkout disclosure, which must be at least 40 characters, says that ARAF de
 4. Settlement amount differs by ₦1: `amount_mismatch`, not paid.
 5. Duplicate and out-of-order webhooks: no double processing, no illegal transitions.
 6. Reversal after settlement: the payment is marked reversed and finance is alerted.
-7. Sandbox events must be rejected by a production deployment, and the reverse.
+7. Sandbox events must be rejected by a production deployment.
+8. A signed release webhook with a suspended, revoked, non-simulated, wrong-order or wrong-amount release must never mark the order paid.
 
-The simulator version of scenarios 1, 4 and 5 (plus the bad-signature and stale-timestamp checks) is automated in `tests/db/araf.test.ts`.
+The sandbox client request, webhook signature, replay-window, sandbox-mode and authoritative release checks are covered by `tests/unit/araf-sandbox.test.ts` and the database state-machine tests.
