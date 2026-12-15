@@ -58,6 +58,37 @@ function customerNameFields(fullName: string) {
   return { first_name: firstName, ...(lastName ? { last_name: lastName } : {}) };
 }
 
+/**
+ * Vercel/Node can temporarily return EBUSY or EAI_AGAIN from the OS DNS resolver.
+ * Retry only those transient resolver failures. Keep the same request body and
+ * Idempotency-Key across attempts so a lost response cannot create a duplicate session.
+ */
+function networkErrorCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (!current || typeof current !== "object") break;
+    const candidate = current as { code?: unknown; cause?: unknown };
+    if (typeof candidate.code === "string") return candidate.code;
+    current = candidate.cause;
+  }
+  return undefined;
+}
+
+async function fetchArafWithDnsRetry(url: string, init: RequestInit): Promise<Response> {
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    } catch (error) {
+      const code = networkErrorCode(error);
+      const retryable = code === "EBUSY" || code === "EAI_AGAIN";
+      if (!retryable || attempt === maxAttempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+    }
+  }
+  throw new ArafUnavailableError("ARAF request failed after DNS retries");
+}
+
 function baseUrl() {
   return env().ARAF_BASE_URL || DEFAULT_BASE_URL;
 }
@@ -126,7 +157,7 @@ export const sandboxClient: ArafClient = {
       category: i.category!,
       vendor_reference: i.vendorReference!,
     }));
-    const res = await fetch(`${baseUrl()}/checkout/sessions`, {
+    const res = await fetchArafWithDnsRetry(`${baseUrl()}/checkout/sessions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${secretKey()}`,
@@ -146,7 +177,6 @@ export const sandboxClient: ArafClient = {
         return_url: input.returnUrl,
         cancel_url: input.cancelUrl,
       }),
-      signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => ({}))) as {
       session_id?: string;
