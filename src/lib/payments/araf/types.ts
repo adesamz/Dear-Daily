@@ -1,10 +1,9 @@
 /**
  * Pay with ARAF — provider-neutral contract.
  *
- * IMPORTANT: ARAF's production API documentation and credentials have NOT been provided. Nothing here
- * describes real ARAF endpoints. The status vocabulary mirrors the commerce-side state machine
- * (araf_checkout_sessions.status). When ARAF supplies its API, implement `ArafClient` in live-client.ts
- * and map ARAF's statuses onto ArafStatus.
+ * The sandbox client implements Pay with ARAF's documented partner API. The separate production/live
+ * client remains disabled pending Bank approval and production credentials. The status vocabulary
+ * mirrors the commerce-side state machine (araf_checkout_sessions.status).
  */
 export const ARAF_STATUSES = [
   "initiated", "application_pending", "application_in_progress", "under_review", "offer_available",
