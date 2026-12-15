@@ -35,13 +35,51 @@ const release = {
 };
 
 describe("ARAF sandbox webhook verification", () => {
-  it("accepts a correctly signed release and maps it to settled", async () => {
-    const { raw, headers } = signed(release);
+  it("accepts a correctly signed release only after the partner API confirms it", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      status: "AUTHORIZED",
+      release_authorized: true,
+      application_reference: "ARAF-2026-000002",
+      merchant_order_reference: "DD-TEST-1",
+      payment_reference: "VPAY-000009",
+      payment_status: "CONFIRMED",
+      vendor_payment_amount: 45000000,
+      currency: "NGN",
+      simulated: true,
+    }), { status: 200 }));
+    const { raw, headers } = signed({
+      ...release,
+      data: {
+        ...release.data,
+        merchant_order_reference: "DD-TEST-1",
+        payment_reference: "VPAY-000009",
+      },
+    });
     const evt = await sandboxClient.verifyWebhook(raw, headers);
     expect(evt.eventId).toBe("evt_test_1");
     expect(evt.externalSessionId).toBe("ARAF-2026-000002");
     expect(evt.status).toBe("settled");
-    expect(evt.settlement).toEqual({ reference: "REL-000009", amountMinor: 45000000, currency: "NGN" });
+    expect(evt.settlement).toEqual({ reference: "VPAY-000009", amountMinor: 45000000, currency: "NGN" });
+    expect(fetch).toHaveBeenCalledWith(
+      "https://pay-with-araf.onrender.com/api/v1/releases/REL-000009",
+      expect.objectContaining({ method: "GET", cache: "no-store" }),
+    );
+  });
+
+  it("refuses a signed release event when the authoritative release is suspended", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      status: "SUSPENDED",
+      release_authorized: false,
+      application_reference: "ARAF-2026-000002",
+      merchant_order_reference: "DD-TEST-1",
+      payment_reference: "VPAY-000009",
+      payment_status: "CONFIRMED",
+      vendor_payment_amount: 45000000,
+      currency: "NGN",
+      simulated: true,
+    }), { status: 200 }));
+    const { raw, headers } = signed(release);
+    await expect(sandboxClient.verifyWebhook(raw, headers)).rejects.toThrow(/authoritative sandbox release record/);
   });
 
   it("rejects a message signed with the wrong secret", async () => {
