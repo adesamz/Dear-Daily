@@ -208,8 +208,9 @@ export const sandboxClient: ArafClient = {
           phone: input.customer.phone || undefined,
           ...customerNameFields(input.customer.name),
         },
-        return_url: input.returnUrl,
-        cancel_url: input.cancelUrl,
+        // TEMPORARY SANDBOX DIAGNOSTIC:
+        // Omit callback URLs for one test to isolate ARAF's RETURN_URL_NOT_APPROVED response.
+        // Restore return_url and cancel_url before any production/live deployment.
       }),
     });
     const body = (await res.json().catch(() => ({}))) as {
