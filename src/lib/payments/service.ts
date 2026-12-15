@@ -127,7 +127,7 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
     return { kind: "error", message: msg };
   }
   const pay = payment as PaymentRecord;
-  const returnUrl = `${siteUrl()}/checkout/confirmation?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}&ref=${encodeURIComponent(reference)}`;
+  const returnUrl = `${siteUrl()}/orders/${encodeURIComponent(order.order_number)}?t=${encodeURIComponent(order.tracking_token)}`;
 
   try {
     let result: InitializeResult;
@@ -193,7 +193,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
       vendorReference,
     })),
     returnUrl,
-    cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`,
+    cancelUrl: `${siteUrl()}/orders/${encodeURIComponent(order.order_number)}?t=${encodeURIComponent(order.tracking_token)}&cancelled=1`,
   });
   await db
     .from("araf_checkout_sessions")
