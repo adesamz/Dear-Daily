@@ -208,9 +208,8 @@ export const sandboxClient: ArafClient = {
           phone: input.customer.phone || undefined,
           ...customerNameFields(input.customer.name),
         },
-        // TEMPORARY SANDBOX DIAGNOSTIC:
-        // Omit callback URLs for one test to isolate ARAF's RETURN_URL_NOT_APPROVED response.
-        // Restore return_url and cancel_url before any production/live deployment.
+        return_url: input.returnUrl,
+        cancel_url: input.cancelUrl,
       }),
     });
     const body = (await res.json().catch(() => ({}))) as {
@@ -220,15 +219,30 @@ export const sandboxClient: ArafClient = {
       expires_at?: string;
       error?: {
         code?: string;
+        message?: string;
         correlation_id?: string;
-        details?: { errors?: string[] };
+        details?: {
+          errors?: string[];
+          fields?: Array<{ path?: string; message?: string }>;
+        };
       };
     };
     if (!res.ok || !body.application_reference || !body.checkout_url) {
       const code = body.error?.code ?? res.status;
       const reasons = body.error?.details?.errors?.filter((reason) => typeof reason === "string").join(",");
+      const fields = body.error?.details?.fields
+        ?.filter((field) => typeof field.path === "string" && typeof field.message === "string")
+        .map((field) => `${field.path}: ${field.message}`)
+        .join("; ");
+      const providerMessage = body.error?.message?.slice(0, 200);
       const correlationId = body.error?.correlation_id ?? res.headers.get("x-correlation-id");
-      const diagnostics = [reasons, correlationId ? `correlation_id=${correlationId}` : undefined].filter(Boolean).join(" ");
+      const diagnostics = [
+        providerMessage,
+        reasons,
+        fields ? `fields=${fields}` : undefined,
+        `http_status=${res.status}`,
+        correlationId ? `correlation_id=${correlationId}` : undefined,
+      ].filter(Boolean).join(" | ");
       throw new ArafUnavailableError(`ARAF rejected the checkout: ${code}${diagnostics ? ` (${diagnostics})` : ""}`);
     }
     return { externalSessionId: body.application_reference, checkoutUrl: body.checkout_url, expiresAt: body.expires_at ?? null };
