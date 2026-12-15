@@ -170,12 +170,6 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
     }
   }
 
-  // TEMPORARY SANDBOX TEST: send ARAF selections to the customer sign-in page.
-  // This deliberately does not create an ARAF financing application or mark the order paid.
-  if (data.payment_method === "araf") {
-    return { ok: true, redirect: "https://sandbox.araf.ng/account", orderNumber: order.order_number };
-  }
-
   const paymentPage = `/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`;
   const result = await startPayment(order.order_id, data.payment_method as ProviderId);
   if (result.kind === "redirect") return { ok: true, redirect: result.url, orderNumber: order.order_number };
@@ -196,10 +190,6 @@ export async function retryPaymentAction(orderNumber: string, token: string, pro
   if (order.payment_status === "paid") return { ok: true, redirect: `/checkout/confirmation?order=${order.order_number}&t=${order.tracking_token}` };
   const { data: enabled } = await createAdminClient().from("payment_providers").select("id").eq("id", provider).eq("is_enabled", true).maybeSingle();
   if (!enabled) return { ok: false, error: "That payment method isn't available." };
-  if (provider === "araf") {
-    // TEMPORARY SANDBOX TEST: open ARAF customer sign-in without creating a checkout session.
-    return { ok: true, redirect: "https://sandbox.araf.ng/account" };
-  }
   const result = await startPayment(order.id, provider);
   if (result.kind === "error") return { ok: false, error: result.message };
   const page = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
