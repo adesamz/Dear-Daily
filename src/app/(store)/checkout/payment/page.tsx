@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Complete payment", robots: { index: false } };
 
+const ARAF_CUSTOMER_PORTAL_URL = "https://pay-with-araf-customer-portal-xvdj.vercel.app";
+
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -94,6 +96,18 @@ async function PaymentBody({ searchParams }: { searchParams: Promise<SP> }) {
               <div className="mt-5"><RetryPayment orderNumber={order.order_number} token={order.tracking_token} methods={available} current={order.payment_method} /></div>
               {available.some((m) => m.id === "araf") && <p className="mt-4 text-xs text-ink-muted">{settings.araf.disclosure}</p>}
             </section>
+            {settings.araf.display && (
+              <section className="rounded-[2rem] border border-border bg-white p-6 sm:p-8" aria-labelledby="araf-account-h">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Pay with ARAF customer portal</p>
+                <h2 id="araf-account-h" className="mt-2 font-display text-xl text-plum">Already have an account, or new to ARAF?</h2>
+                <p className="mt-2 text-sm text-ink-muted">You can preview the existing customer sign-in and registration pages. This is an account-page handoff only; your Dear &amp; Daily order has not yet been transferred into an ARAF checkout session.</p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <a href={`${ARAF_CUSTOMER_PORTAL_URL}/account/login`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 py-2 text-sm font-semibold text-plum hover:bg-cream">Customer sign in</a>
+                  <a href={`${ARAF_CUSTOMER_PORTAL_URL}/account/register`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-plum px-5 py-2 text-sm font-semibold text-white hover:opacity-90">Create account</a>
+                </div>
+                <p className="mt-4 rounded-xl bg-[#fdf1d8] p-3 text-xs leading-relaxed text-charcoal">Important: the linked ARAF account forms are currently demo-only. Do not enter real passwords, BVNs, bank details or other sensitive personal information. Secure order/session integration will be completed in the backend phase.</p>
+              </section>
+            )}
           </>
         )}
       </div>
