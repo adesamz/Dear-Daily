@@ -117,6 +117,7 @@ type ReleaseAuthorization = {
   vendor_payment_amount?: number;
   currency?: string;
   simulated?: boolean;
+  livemode?: boolean;
 };
 
 /**
@@ -242,7 +243,15 @@ export const sandboxClient: ArafClient = {
     if (!verifyArafSignature(rawBody, headers.get("araf-signature"), secret)) throw new ArafUnavailableError("webhook rejected: bad signature");
     const evt = JSON.parse(rawBody) as {
       event_id?: string; event?: string; created_at?: string; livemode?: boolean;
-      data?: { application_reference?: string; release_reference?: string; vendor_payment_amount?: number; currency?: string; status?: string };
+      data?: {
+        application_reference?: string;
+        merchant_order_reference?: string;
+        release_reference?: string;
+        payment_reference?: string;
+        vendor_payment_amount?: number;
+        currency?: string;
+        status?: string;
+      };
     };
     if (evt.livemode !== false) throw new ArafUnavailableError("webhook rejected: not a sandbox event");
     if (!evt.event_id || !evt.event || !evt.data?.application_reference) throw new ArafUnavailableError("webhook rejected: malformed event");
@@ -261,6 +270,7 @@ export const sandboxClient: ArafClient = {
         release.release_authorized !== true ||
         release.payment_status !== "CONFIRMED" ||
         release.simulated !== true ||
+        release.livemode !== false ||
         release.application_reference !== evt.data.application_reference ||
         (typeof evt.data.merchant_order_reference === "string" && release.merchant_order_reference !== evt.data.merchant_order_reference) ||
         (typeof evt.data.payment_reference === "string" && release.payment_reference !== evt.data.payment_reference) ||
