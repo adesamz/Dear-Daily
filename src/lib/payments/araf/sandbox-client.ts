@@ -107,6 +107,39 @@ function secretKey() {
   return key;
 }
 
+type ReleaseAuthorization = {
+  status?: string;
+  release_authorized?: boolean;
+  application_reference?: string;
+  merchant_order_reference?: string;
+  payment_reference?: string;
+  payment_status?: string;
+  vendor_payment_amount?: number;
+  currency?: string;
+  simulated?: boolean;
+};
+
+/**
+ * A signed release webhook is a notification, not the authority to release goods.
+ * Confirm the release against Pay with ARAF's tenant-scoped partner API before
+ * allowing the commerce database to mark the order settled.
+ */
+async function getVerifiedRelease(reference: string): Promise<ReleaseAuthorization> {
+  const response = await fetchArafWithDnsRetry(`${baseUrl()}/releases/${encodeURIComponent(reference)}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${secretKey()}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  const payload = (await response.json().catch(() => null)) as ReleaseAuthorization | null;
+  if (!response.ok || !payload) {
+    throw new ArafUnavailableError(`Pay with ARAF release verification failed (HTTP ${response.status})`);
+  }
+  return payload;
+}
+
 function verifyArafSignature(rawBody: string, header: string | null, secret: string, now = Math.floor(Date.now() / 1000)) {
   if (!header) return false;
   let timestamp: number | null = null;
@@ -216,10 +249,35 @@ export const sandboxClient: ArafClient = {
     if (!(evt.event in EVENT_STATUS)) throw new ArafIgnoredEvent(evt.event);
     const status = EVENT_STATUS[evt.event];
     if (status === null) throw new ArafIgnoredEvent(evt.event);
-    const settlement =
-      evt.event === "goods.release_authorized" && evt.data.release_reference && evt.data.vendor_payment_amount
-        ? { reference: evt.data.release_reference, amountMinor: evt.data.vendor_payment_amount, currency: evt.data.currency ?? "NGN" }
-        : undefined;
+    let settlement: ArafWebhookEvent["settlement"];
+    if (evt.event === "goods.release_authorized") {
+      const releaseReference = evt.data.release_reference;
+      if (typeof releaseReference !== "string" || !releaseReference) {
+        throw new ArafUnavailableError("webhook rejected: release reference missing");
+      }
+      const release = await getVerifiedRelease(releaseReference);
+      if (
+        release.status !== "AUTHORIZED" ||
+        release.release_authorized !== true ||
+        release.payment_status !== "CONFIRMED" ||
+        release.simulated !== true ||
+        release.application_reference !== evt.data.application_reference ||
+        (typeof evt.data.merchant_order_reference === "string" && release.merchant_order_reference !== evt.data.merchant_order_reference) ||
+        (typeof evt.data.payment_reference === "string" && release.payment_reference !== evt.data.payment_reference) ||
+        !release.payment_reference ||
+        !Number.isSafeInteger(release.vendor_payment_amount) ||
+        (release.vendor_payment_amount ?? 0) <= 0 ||
+        (typeof evt.data.vendor_payment_amount === "number" && release.vendor_payment_amount !== evt.data.vendor_payment_amount) ||
+        (typeof evt.data.currency === "string" && release.currency !== evt.data.currency)
+      ) {
+        throw new ArafUnavailableError("webhook rejected: release does not match the authoritative sandbox release record");
+      }
+      settlement = {
+        reference: release.payment_reference,
+        amountMinor: release.vendor_payment_amount!,
+        currency: release.currency ?? "NGN",
+      };
+    }
     const event: ArafWebhookEvent = {
       eventId: evt.event_id,
       externalSessionId: evt.data.application_reference,
