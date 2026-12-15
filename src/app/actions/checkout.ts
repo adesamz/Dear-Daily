@@ -200,11 +200,6 @@ export async function retryPaymentAction(orderNumber: string, token: string, pro
     // TEMPORARY SANDBOX TEST: open ARAF customer sign-in without creating a checkout session.
     return { ok: true, redirect: "https://sandbox.araf.ng/account" };
   }
-  if (provider === "araf") {
-    // Re-validate eligibility (amount limits + every item) server-side before starting an ARAF journey.
-    const { data: eligible } = await createAdminClient().rpc("araf_order_eligible", { p_order_id: order.id });
-    if (!eligible) return { ok: false, error: "This order isn't eligible for Pay with ARAF." };
-  }
   const result = await startPayment(order.id, provider);
   if (result.kind === "error") return { ok: false, error: result.message };
   const page = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
