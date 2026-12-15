@@ -33,6 +33,36 @@ function newReference(orderNumber: string) {
   return `${orderNumber}-${randomBytes(5).toString("hex")}`.toUpperCase();
 }
 
+function paymentErrorDiagnostics(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { error_name: "UnknownError" };
+  const cause = (error as Error & { cause?: unknown }).cause;
+  if (!cause || typeof cause !== "object") return { error_name: error.name };
+  const c = cause as {
+    name?: unknown; message?: unknown; code?: unknown; syscall?: unknown;
+    hostname?: unknown; port?: unknown;
+  };
+  const causeMessage = typeof c.message === "string"
+    ? c.message.replace(/https?:\/\/[^\\s"'\x60]+/g, "[url]").slice(0, 240)
+    : undefined;
+  return {
+    error_name: error.name,
+    cause_name: typeof c.name === "string" ? c.name : undefined,
+    cause_code: typeof c.code === "string" ? c.code : undefined,
+    cause_syscall: typeof c.syscall === "string" ? c.syscall : undefined,
+    cause_hostname: typeof c.hostname === "string" ? c.hostname : undefined,
+    cause_port: typeof c.port === "number" ? c.port : undefined,
+    cause_message: causeMessage,
+  };
+}
+
+function arafEndpointHost(): string {
+  try {
+    return new URL(env().ARAF_BASE_URL || "https://pay-with-araf.onrender.com/api/v1").host;
+  } catch {
+    return "invalid-url";
+  }
+}
+
 async function logAttempt(row: {
   payment_id: string | null; order_id: string; provider: string; operation: string; status: string; http_status?: number; response?: unknown;
 }) {
@@ -113,7 +143,12 @@ export async function startPayment(orderId: string, provider: ProviderId, arafBv
     await logAttempt({ payment_id: pay.id, order_id: orderId, provider, operation: "initialize", status: "ok" });
     return result.kind === "redirect" ? { kind: "redirect", url: result.url, reference } : { kind: "instructions", reference };
   } catch (e) {
-    logger.error("payment.initialize_failed", { provider, order: order.order_number, error: (e as Error).message });
+    logger.error("payment.initialize_failed", {
+      provider,
+      order: order.order_number,
+      error: (e as Error).message,
+      ...(provider === "araf" ? { araf_base_host: arafEndpointHost(), ...paymentErrorDiagnostics(e) } : {}),
+    });
     await logAttempt({
       payment_id: pay.id,
       order_id: orderId,
