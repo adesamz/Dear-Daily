@@ -141,7 +141,6 @@ export const sandboxClient: ArafClient = {
         customer: {
           email: input.customer.email,
           phone: input.customer.phone || undefined,
-          bvn: input.customer.bvn || undefined,
           ...customerNameFields(input.customer.name),
         },
         return_url: input.returnUrl,

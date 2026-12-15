@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { isArafSandboxTestBvn } from "@/lib/payments/araf/sandbox-identities";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({
@@ -77,7 +76,7 @@ describe("ARAF sandbox checkout session creation", () => {
     orderNumber: "DD-TEST-1",
     amountMinor: 450000,
     currency: "NGN",
-    customer: { name: "Ada Lovelace", email: "ada@example.com", phone: "+2348030000001", bvn: "22200000001" },
+    customer: { name: "Ada Lovelace", email: "ada@example.com", phone: "+2348030000001" },
     items: [{
       name: "Family Breakfast Bundle",
       quantity: 1,
@@ -108,7 +107,9 @@ describe("ARAF sandbox checkout session creation", () => {
     expect(url).toBe("https://pay-with-araf.onrender.com/api/v1/checkout/sessions");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer sk_test_unit");
     expect(new Headers(init.headers).get("idempotency-key")).toMatch(/^order-DD-TEST-1-/);
-    expect(JSON.parse(String(init.body))).toEqual({
+    const payload = JSON.parse(String(init.body));
+    expect(payload.customer).not.toHaveProperty("bvn");
+    expect(payload).toEqual({
       merchant_order_reference: "DD-TEST-1",
       currency: "NGN",
       amount: 450000,
@@ -123,7 +124,6 @@ describe("ARAF sandbox checkout session creation", () => {
       customer: {
         email: "ada@example.com",
         phone: "+2348030000001",
-        bvn: "22200000001",
         first_name: "Ada",
         last_name: "Lovelace",
       },
@@ -151,10 +151,4 @@ describe("ARAF sandbox checkout session creation", () => {
       .rejects.toThrow(/RETURN_URL_NOT_APPROVED.*correlation_id=corr-demo-123/);
   });
 
-  it("accepts only published synthetic sandbox BVNs", () => {
-    expect(isArafSandboxTestBvn("22200000001")).toBe(true);
-    expect(isArafSandboxTestBvn("22200000099")).toBe(true);
-    expect(isArafSandboxTestBvn("12345678901")).toBe(false);
-    expect(isArafSandboxTestBvn("22200000007")).toBe(false);
-  });
 });
