@@ -132,6 +132,29 @@ describe("ARAF sandbox checkout session creation", () => {
     });
   });
 
+  it("retries transient DNS EBUSY errors using the same idempotency key", async () => {
+    const success = () => new Response(JSON.stringify({
+      session_id: "cs_test_retry",
+      application_reference: "ARAF-2026-000124",
+      checkout_url: "https://pay.araf.ng/c/cs_test_retry",
+      expires_at: "2026-12-15T12:00:00.000Z",
+    }), { status: 201 });
+    const busyCause = Object.assign(new Error("getaddrinfo EBUSY api.sandbox.araf.ng"), { code: "EBUSY" });
+    const fetch = vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("fetch failed", { cause: busyCause }))
+      .mockResolvedValueOnce(success());
+
+    await expect(sandboxClient.createSession(input)).resolves.toMatchObject({
+      externalSessionId: "ARAF-2026-000124",
+      checkoutUrl: "https://pay.araf.ng/c/cs_test_retry",
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const first = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const second = fetch.mock.calls[1] as unknown as [string, RequestInit];
+    expect(new Headers(first[1].headers).get("idempotency-key"))
+      .toBe(new Headers(second[1].headers).get("idempotency-key"));
+  });
+
   it("refuses a total that does not equal the sum of item amounts", async () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     await expect(sandboxClient.createSession({ ...input, amountMinor: input.amountMinor + 500 }))
