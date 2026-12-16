@@ -323,7 +323,7 @@ export function CheckoutForm(props: {
               <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
                 <div className="space-y-2">
-                  <p>You can sign in to your existing Pay with ARAF account or create one using the links below. When you place your order, you’ll continue to ARAF’s secure checkout. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
+                  <p>Continue to the Pay with ARAF customer portal to choose whether to sign in or create an account. After that, return here and place your order to continue to ARAF’s secure payment flow. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
                   <ArafAccountLinks />
                   <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
                 </div>
