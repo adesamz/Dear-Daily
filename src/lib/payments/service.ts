@@ -8,6 +8,7 @@ import { paystack } from "./paystack";
 import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
+import { arafEligibility, arafIneligibilityMessage, type ArafEligibility } from "./araf/eligibility";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -63,17 +64,17 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
 
   const { data: order } = await db
     .from("orders")
-    .select("id, order_number, email, phone, full_name, total_minor, currency, tracking_token, payment_status, fulfilment_status, environment")
+    .select("id, order_number, email, phone, full_name, total_minor, delivery_fee_minor, tax_minor, discount_minor, currency, tracking_token, payment_status, fulfilment_status, environment")
     .eq("id", orderId)
     .single();
   if (!order) return { kind: "error", message: "Order not found." };
   if (order.environment !== environment) return { kind: "error", message: "This order belongs to a different payment environment." };
 
-  // Pay with ARAF finances exactly the product lines (Σ unit price × quantity). An order whose total includes
-  // a delivery fee, tax or discount cannot be expressed in that contract, so it is refused before any payment
-  // row exists. The order total is never altered to fit.
-  if (provider === "araf" && !(await arafChargesEligible(db, order.id, order.total_minor))) {
-    return { kind: "error", message: ARAF_CHARGES_MESSAGE };
+  // Pay with ARAF's contract has no fee, tax or discount fields. An ineligible order is refused before any
+  // payment row exists, with the reason. The order total is never altered to fit.
+  if (provider === "araf") {
+    const eligibility = await arafOrderEligibility(db, order);
+    if (!eligibility.eligible) return { kind: "error", message: arafIneligibilityMessage(eligibility.reasons) };
   }
 
   // Reuse an active order-specific ARAF session after a browser return/retry. The API also
@@ -150,14 +151,20 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   }
 }
 
-export const ARAF_CHARGES_MESSAGE =
-  "Pay with ARAF isn't available for this order because it includes a delivery fee, tax or discount. Please choose another payment method.";
-
-async function arafChargesEligible(db: ReturnType<typeof createAdminClient>, orderId: string, totalMinor: number) {
-  const { data: items, error } = await db.from("order_items").select("unit_price_minor, quantity").eq("order_id", orderId);
-  if (error || !items?.length) return false;
-  const itemsTotal = items.reduce((sum, item) => sum + Number(item.unit_price_minor) * Number(item.quantity), 0);
-  return itemsTotal === Number(totalMinor);
+async function arafOrderEligibility(
+  db: ReturnType<typeof createAdminClient>,
+  order: { id: string; total_minor: number; delivery_fee_minor: number | null; tax_minor: number | null; discount_minor: number | null },
+): Promise<ArafEligibility> {
+  const { data: items, error } = await db.from("order_items").select("unit_price_minor, quantity").eq("order_id", order.id);
+  if (error || !items?.length) return { eligible: false, reasons: ["total_mismatch"] };
+  const itemsTotalMinor = items.reduce((sum, item) => sum + Number(item.unit_price_minor) * Number(item.quantity), 0);
+  return arafEligibility({
+    itemsTotalMinor,
+    deliveryFeeMinor: Number(order.delivery_fee_minor ?? 0),
+    taxMinor: Number(order.tax_minor ?? 0),
+    discountMinor: Number(order.discount_minor ?? 0),
+    totalMinor: Number(order.total_minor),
+  });
 }
 
 async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {

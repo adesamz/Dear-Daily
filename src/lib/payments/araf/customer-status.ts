@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type ArafCheckoutView = {
   checkoutLabel: string;
   financingLabel: string;
+  paymentLabel: string;
   checkoutUrl: string | null;
   notice: string;
 };
@@ -39,25 +40,27 @@ export function arafCheckoutView(row: SessionRow | null, now = Date.now()): Araf
   return {
     checkoutLabel,
     financingLabel: FINANCING_LABELS[row.financing_status] ?? "Financing not yet connected",
+    // Dear & Daily's own payment status is the only authority. Pay with ARAF never sets it.
+    paymentLabel: "Not yet confirmed by Dear & Daily",
     checkoutUrl: open ? row.checkout_url : null,
-    notice: "Your order is confirmed only after Dear & Daily verifies payment settlement. Checkout progress or a financing update does not confirm payment.",
+    notice: "Returning from Pay with ARAF does not confirm your payment. Your order is confirmed only after Dear & Daily verifies payment settlement.",
   };
 }
 
 const CHECKOUT_LABELS: Record<string, string> = {
-  initiated: "Pay with ARAF checkout initiated",
-  pending: "Checkout pending",
+  initiated: "Pay with ARAF checkout started",
+  pending: "Checkout waiting for you to continue",
   in_progress: "Checkout in progress",
-  completed: "Checkout completed, awaiting confirmation",
+  completed: "Returned from Pay with ARAF; awaiting Dear & Daily confirmation",
   cancelled: "Checkout cancelled",
   expired: "Checkout expired",
-  failed: "Checkout failed",
+  failed: "Checkout did not complete",
 };
 
 const FINANCING_LABELS: Record<string, string> = {
   not_started: "Financing not yet connected",
-  pending: "Financing under review by Pay with ARAF",
-  approved: "Financing update reported by Pay with ARAF",
-  booked: "Financing update reported by Pay with ARAF",
-  declined: "Financing declined by Pay with ARAF",
+  pending: "Pay with ARAF is reviewing the request",
+  approved: "Pay with ARAF reported an update; this is not a payment",
+  booked: "Pay with ARAF reported an update; this is not a payment",
+  declined: "Pay with ARAF did not approve financing",
 };

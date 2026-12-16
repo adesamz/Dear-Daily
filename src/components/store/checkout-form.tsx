@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
+import { arafEligibility, arafIneligibilityMessage } from "@/lib/payments/araf/eligibility";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -146,9 +147,16 @@ export function CheckoutForm(props: {
       if (araf.min !== null && total < araf.min) return `Available on orders from ${formatMoney(araf.min)}`;
       if (araf.max !== null && total > araf.max) return `Available on orders up to ${formatMoney(araf.max)}`;
       if (quote?.lines.some((l) => !l.araf_eligible)) return "Some items in your cart aren't eligible";
-      if (quote && (quote.delivery_fee_minor ?? 0) > 0) return "Not available with a delivery fee";
-      if (quote && (quote.tax_minor ?? 0) > 0) return "Not available when tax is added to the order";
-      if (quote && quote.discount_minor > 0) return "Not available with a discount or coupon";
+      if (quote) {
+        const eligibility = arafEligibility({
+          itemsTotalMinor: quote.subtotal_minor,
+          deliveryFeeMinor: quote.delivery_fee_minor ?? 0,
+          taxMinor: quote.tax_minor,
+          discountMinor: quote.discount_minor,
+          totalMinor: quote.total_minor,
+        });
+        if (!eligibility.eligible) return arafIneligibilityMessage(eligibility.reasons);
+      }
     }
     return null;
   };
@@ -318,6 +326,12 @@ export function CheckoutForm(props: {
               })}
               {err("payment_method") && <p role="alert" className="text-sm text-[var(--color-danger)]">{err("payment_method")}</p>}
             </fieldset>
+          )}
+          {payments.length > 0 && (
+            <p className="mt-4 flex justify-between border-t border-border pt-4 text-sm font-semibold text-plum">
+              <span>Total to pay (including delivery, tax and discounts)</span>
+              <span className="tabular-nums">{formatMoney(total)}</span>
+            </p>
           )}
           {paymentMethod === "araf" && (
             <div className="mt-4 flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">

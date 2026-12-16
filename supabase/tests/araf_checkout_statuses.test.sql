@@ -148,4 +148,20 @@ begin
   if not v_denied then raise exception 'ASSERT: anon could execute araf_sync_partner_event'; end if;
 end $$;
 
+-- 9. Row-level security: a signed-in customer cannot read ARAF session rows (staff-only policy).
+do $$
+declare
+  v_count bigint := 0;
+  v_denied boolean := false;
+begin
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', gen_random_uuid()::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    select count(*) into v_count from public.araf_checkout_sessions;
+  exception when insufficient_privilege then v_denied := true; end;
+  reset role;
+  if not v_denied and v_count <> 0 then raise exception 'ASSERT: a customer could read ARAF session rows (%)', v_count; end if;
+end $$;
+
 rollback;

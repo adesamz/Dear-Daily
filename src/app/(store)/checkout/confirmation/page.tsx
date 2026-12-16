@@ -62,7 +62,7 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
               Order <strong>{order.order_number}</strong> is reserved. {order.payment_method === "bank_transfer"
                 ? "We'll confirm it once your transfer arrives in our account."
                 : order.payment_method === "araf"
-                  ? "Your ARAF application is in progress. Approval alone doesn't confirm the order — it's confirmed once ARAF settles the payment."
+                  ? "Returning from Pay with ARAF does not confirm your payment. The order is confirmed only once Dear & Daily verifies that ARAF has settled it."
                   : "We're confirming your payment with the provider. This page refreshes automatically."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">

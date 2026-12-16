@@ -7,6 +7,7 @@ export function ArafCheckoutStatus({ view }: { view: ArafCheckoutView }) {
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex justify-between gap-3"><dt className="text-ink-muted">Checkout</dt><dd>{view.checkoutLabel}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-ink-muted">Financing</dt><dd>{view.financingLabel}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-ink-muted">Payment</dt><dd>{view.paymentLabel}</dd></div>
       </dl>
       <p className="mt-3 text-sm text-ink-muted">{view.notice}</p>
       {view.checkoutUrl && (
