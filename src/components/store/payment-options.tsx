@@ -22,7 +22,7 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
   return (
     <div className="space-y-3">
       {methods.some((m) => m.id === "araf") && (
-        <div className="space-y-2"><p className="text-xs text-ink-muted">For Pay with ARAF, use your existing account or create one. You’ll continue to ARAF’s secure checkout when you start the payment. Complete any identity verification on ARAF, not on Dear & Daily.</p><ArafAccountLinks /></div>
+        <div className="space-y-2"><p className="text-xs text-ink-muted">Continue to the Pay with ARAF customer portal to sign in or create an account. Return here to retry your payment. Complete any identity verification on ARAF, not on Dear & Daily.</p><ArafAccountLinks /></div>
       )}
       <div className="flex flex-wrap gap-3">
         {methods.map((m) => (
