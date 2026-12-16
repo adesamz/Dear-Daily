@@ -27,7 +27,7 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
       <div className="flex flex-wrap gap-3">
         {methods.map((m) => (
           <Button key={m.id} variant={m.id === current ? "primary" : "outline"} disabled={Boolean(busy) || Boolean(m.disabledReason)} onClick={() => go(m.id)} title={m.disabledReason}>
-            {busy === m.id ? "Starting..." : m.id === current ? `Pay with ${m.name}` : `Use ${m.name}`}
+            {busy === m.id ? "Starting..." : m.id === "araf" ? "Continue to Pay with ARAF" : m.id === current ? `Pay with ${m.name}` : `Use ${m.name}`}
           </Button>
         ))}
       </div>
