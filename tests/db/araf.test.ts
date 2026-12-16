@@ -17,7 +17,7 @@ async function arafOrder() {
   // The seed sets an ARAF minimum of ₦15,000, so buy 6 × ₦2,800.
   const p = await testProduct({ qty: 10, priceMinor: 280000, araf: true });
   const order = await placeOrder([{ variant_id: p.variantId, quantity: 6 }], { payment_method: "araf" });
-  const started = await startPayment(order.order_id, "araf");
+  const started = await startPayment(order.order_id, "araf", { customerReference: "a".repeat(64), linkToken: "t".repeat(43) });
   expect(started.kind).toBe("redirect");
   const { data: s } = await admin().from("araf_checkout_sessions").select("id, external_session_id, environment").eq("order_id", order.order_id).single();
   expect(s!.environment).toBe("sandbox");

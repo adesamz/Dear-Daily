@@ -4,6 +4,7 @@ import { redact } from "@/lib/redact";
 import { logger } from "@/lib/logger";
 import { arafClient } from "./index";
 import type { ArafWebhookEvent } from "./types";
+import { webhookBindingMismatch } from "./binding";
 
 /**
  * Apply a verified ARAF webhook. Approval/offer events only move the financing state; the order is
@@ -78,7 +79,7 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
 async function handleSandboxEvent(db: ReturnType<typeof createAdminClient>, event: ArafWebhookEvent) {
   const { data: session } = await db
     .from("araf_checkout_sessions")
-    .select("id, payments(reference)")
+    .select("id, partner_id, environment, payments(reference), orders(order_number)")
     .eq("application_reference", event.applicationReference ?? "")
     .maybeSingle();
   const reference = (session?.payments as unknown as { reference: string } | null)?.reference ?? null;
@@ -102,6 +103,17 @@ async function handleSandboxEvent(db: ReturnType<typeof createAdminClient>, even
     // ARAF retries the delivery; the row stays 'failed' and is reprocessed rather than dropped.
     await db.from("payment_events").update({ process_status: "failed", error: "application not yet linked" }).eq("provider", "araf").eq("event_id", event.eventId);
     return { status: 500 as const };
+  }
+  // The signature proves the sender; this proves the event is about this partner, environment and order.
+  const linkedOrder = session.orders as unknown as { order_number: string } | null;
+  const mismatch = webhookBindingMismatch(
+    { partnerId: session.partner_id as string | null, environment: session.environment as string, orderNumber: linkedOrder?.order_number ?? null },
+    { partnerId: event.partnerId, livemode: event.livemode, merchantOrderReference: event.merchantOrderReference },
+  );
+  if (mismatch) {
+    logger.error("araf.webhook_binding_mismatch", { reason: mismatch, eventId: event.eventId });
+    await db.from("payment_events").update({ process_status: "ignored", error: `binding mismatch: ${mismatch}` }).eq("provider", "araf").eq("event_id", event.eventId);
+    return { status: 200 as const };
   }
   const { data: result, error } = await db.rpc("araf_sync_partner_event", {
     p_session_id: session.id,

@@ -22,6 +22,10 @@ const schema = z.object({
   ARAF_BASE_URL: z.string().url().optional(),
   ARAF_SECRET_KEY: z.string().optional(),
   ARAF_VENDOR_REFERENCE: z.string().max(64).default("self"),
+  /** Server-only key for the customer reference (HMAC of the signed-in user id). Never exposed to the browser. */
+  ARAF_CUSTOMER_REF_SECRET: z.string().min(32).optional(),
+  /** Set to "true" only after ARAF confirms in writing the customer_reference / customer_link_token_hash fields. */
+  ARAF_CUSTOMER_LINKING_CONTRACT: z.enum(["true", "false"]).default("false"),
   ARAF_WEBHOOK_SECRET: z.string().optional(),
   ARAF_RETURN_URL: z.string().optional(),
   ARAF_CANCEL_URL: z.string().optional(),

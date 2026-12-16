@@ -15,7 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
-import { arafEligibility, arafIneligibilityMessage } from "@/lib/payments/araf/eligibility";
+import { arafEligibility, arafIneligibilityMessage, SIGN_IN_FOR_ARAF_MESSAGE } from "@/lib/payments/araf/eligibility";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -144,6 +144,7 @@ export function CheckoutForm(props: {
     if (p.min !== null && total < p.min) return `Available on orders from ${formatMoney(p.min)}`;
     if (p.max !== null && total > p.max) return `Available on orders up to ${formatMoney(p.max)}`;
     if (p.id === "araf") {
+      if (!props.signedIn) return SIGN_IN_FOR_ARAF_MESSAGE;
       if (araf.min !== null && total < araf.min) return `Available on orders from ${formatMoney(araf.min)}`;
       if (araf.max !== null && total > araf.max) return `Available on orders up to ${formatMoney(araf.max)}`;
       if (quote?.lines.some((l) => !l.araf_eligible)) return "Some items in your cart aren't eligible";

@@ -7,6 +7,11 @@
  * model below is internal and validated; it is disabled by default and cannot be sent to ARAF.
  */
 
+export const SIGN_IN_FOR_ARAF_MESSAGE =
+  "Sign in to use Pay with ARAF. You can pay as a guest with another payment method.";
+
+export const ARAF_NOT_ENABLED_MESSAGE = "Pay with ARAF isn't available yet. Please choose another payment method.";
+
 /** Set true only once ARAF has confirmed in writing an official adjustment contract and the wire mapping exists. */
 export const ARAF_ADJUSTMENTS_CONTRACT_SUPPORTED = false;
 

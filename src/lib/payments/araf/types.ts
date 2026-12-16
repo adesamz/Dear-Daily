@@ -24,6 +24,10 @@ export type ArafCreateSessionInput = {
   items: { sku: string; name: string; quantity: number; unitPriceMinor: number; category: string; vendorReference: string }[];
   returnUrl: string;
   cancelUrl: string;
+  /** Contract field (unconfirmed by ARAF). Sent only when ARAF_CUSTOMER_LINKING_CONTRACT is "true". */
+  customerReference?: string;
+  /** SHA-256 of the single-use link token. The raw token never leaves the browser redirect. */
+  linkTokenHash?: string;
 };
 
 export type ArafCreateSessionResult = { externalSessionId: string; applicationReference?: string; partnerId?: string; checkoutUrl: string; expiresAt: string | null };

@@ -9,6 +9,7 @@ import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
 import { arafEligibility, arafIneligibilityMessage, type ArafEligibility } from "./araf/eligibility";
+import { arafAccessDecision, linkTokenHash as hashLinkToken } from "./araf/customer-link";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -57,7 +58,10 @@ export type StartPaymentResult =
  * Start (or restart) a payment for an unpaid order. Each attempt gets a fresh reference; the order's
  * total is authoritative (amount comes from the database, never the browser).
  */
-export async function startPayment(orderId: string, provider: ProviderId): Promise<StartPaymentResult> {
+/** The signed-in owner of an order, for Pay with ARAF only. The raw token is handed to the browser and never stored. */
+export type ArafOwner = { customerReference: string; linkToken: string };
+
+export async function startPayment(orderId: string, provider: ProviderId, owner?: ArafOwner): Promise<StartPaymentResult> {
   const db = createAdminClient();
   const environment = env().PAYMENT_ENVIRONMENT;
   if (!providerReady(provider)) return { kind: "error", message: "This payment method is not available right now." };
@@ -70,6 +74,17 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   if (!order) return { kind: "error", message: "Order not found." };
   if (order.environment !== environment) return { kind: "error", message: "This order belongs to a different payment environment." };
 
+  // Pay with ARAF is for signed-in customers only, and in sandbox only once ownership linking is confirmed.
+  if (provider === "araf") {
+    const access = arafAccessDecision({
+      signedIn: Boolean(owner),
+      provider,
+      linkingEnabled: env().ARAF_CUSTOMER_LINKING_CONTRACT === "true",
+      sandbox: env().ARAF_MODE === "sandbox",
+    });
+    if (!access.allowed) return { kind: "error", message: access.message };
+  }
+
   // Pay with ARAF's contract has no fee, tax or discount fields. An ineligible order is refused before any
   // payment row exists, with the reason. The order total is never altered to fit.
   if (provider === "araf") {
@@ -79,7 +94,7 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
 
   // Reuse an active order-specific ARAF session after a browser return/retry. The API also
   // enforces duplicate protection, but this avoids creating an unnecessary local payment attempt.
-  if (provider === "araf" && env().ARAF_MODE === "sandbox") {
+  if (provider === "araf" && env().ARAF_MODE === "sandbox" && !owner) {
     const { data: existing } = await db
       .from("araf_checkout_sessions")
       .select("checkout_url, expires_at, checkout_status, payments(reference)")
@@ -126,7 +141,7 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   try {
     let result: InitializeResult;
     if (provider === "araf") {
-      result = await startArafSession(order as OrderForPayment, pay, returnUrl);
+      result = await startArafSession(order as OrderForPayment, pay, returnUrl, owner);
     } else {
       result = await adapters[provider].initialize({ order: order as OrderForPayment, payment: pay, returnUrl });
     }
@@ -167,7 +182,8 @@ async function arafOrderEligibility(
   });
 }
 
-async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {
+async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string, owner: ArafOwner | undefined): Promise<InitializeResult> {
+  if (!owner) throw new ArafUnavailableError("Pay with ARAF requires a signed-in customer");
   const db = createAdminClient();
   const client = arafClient();
   const vendorReference = env().ARAF_VENDOR_REFERENCE.trim();
@@ -209,6 +225,8 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     currency: payment.currency,
     customer: { name: order.full_name, email: order.email, phone: order.phone },
     items: arafItems,
+    customerReference: owner.customerReference,
+    linkTokenHash: hashLinkToken(owner.linkToken),
     returnUrl,
     cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}`,
   });
@@ -228,7 +246,8 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     await db.from("araf_checkout_sessions").update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt }).eq("id", session.id);
     await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "simulator", p_data: {} });
   }
-  return { kind: "redirect", url: created.checkoutUrl };
+  // The raw token travels only in the URL fragment, which browsers never send to a server.
+  return { kind: "redirect", url: `${created.checkoutUrl}#link=${encodeURIComponent(owner.linkToken)}` };
 }
 
 export type VerifyOutcome = "confirmed" | "already_confirmed" | "failed" | "pending" | "amount_mismatch" | "duplicate_payment" | "not_found" | "error";

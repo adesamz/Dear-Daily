@@ -153,6 +153,14 @@ export const sandboxClient: ArafClient = {
   environment: "sandbox",
 
   async createSession(input: ArafCreateSessionInput) {
+    const linking = Boolean(input.customerReference || input.linkTokenHash);
+    if (linking && (!input.customerReference || !input.linkTokenHash)) {
+      throw new ArafUnavailableError("Pay with ARAF customer reference and link token must be sent together");
+    }
+    // Fail closed: never drop an ownership field silently, and never send it before ARAF confirms the contract.
+    if (linking && env().ARAF_CUSTOMER_LINKING_CONTRACT !== "true") {
+      throw new ArafUnavailableError("Pay with ARAF customer linking is not enabled for this deployment");
+    }
     const vendor = vendorReference();
     const payload = {
       merchant_order_reference: input.orderNumber,
@@ -174,6 +182,9 @@ export const sandboxClient: ArafClient = {
       },
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
+      ...(input.customerReference && input.linkTokenHash
+        ? { customer_reference: input.customerReference, customer_link_token_hash: input.linkTokenHash }
+        : {}),
     };
     const idempotencyKey = `dd:${input.orderNumber}:${input.sessionId}`;
     const { response, body } = await request("/checkout/sessions", {
@@ -183,6 +194,8 @@ export const sandboxClient: ArafClient = {
     });
     const duplicateSessionId = str(dict(body?.error?.details)?.session_id);
     if (response.status === 409 && body?.error?.code === "DUPLICATE_CHECKOUT" && duplicateSessionId) {
+      // A resumed session carries another link token hash, so the customer could never link to it.
+      if (linking) throw new ArafUnavailableError("A Pay with ARAF checkout for this order is already open. Please try again later.");
       const current = await request(`/checkout/sessions/${encodeURIComponent(duplicateSessionId)}`);
       const currentUrl = str(current.body?.checkout_url);
       if (!current.response.ok || !currentUrl) throw new ArafUnavailableError("An existing Pay with ARAF checkout could not be resumed");

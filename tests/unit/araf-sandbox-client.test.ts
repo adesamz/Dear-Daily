@@ -4,16 +4,19 @@ import { createHmac } from "node:crypto";
 const WEBHOOK_SECRET = "whsec_unit_test_only_not_real";
 const API_KEY = "sk_test_unit_test_only_not_real";
 
-vi.mock("@/lib/env", () => ({
-  env: () => ({
+const { testEnv } = vi.hoisted(() => ({
+  testEnv: {
     APP_ENV: "development",
     PAYMENT_ENVIRONMENT: "test",
     ARAF_BASE_URL: "https://pay-with-araf.onrender.com/api/v1",
-    ARAF_SECRET_KEY: API_KEY,
-    ARAF_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    ARAF_SECRET_KEY: "sk_test_unit_test_only_not_real",
+    ARAF_WEBHOOK_SECRET: "whsec_unit_test_only_not_real",
     ARAF_VENDOR_REFERENCE: "self",
-  }),
+    ARAF_CUSTOMER_LINKING_CONTRACT: "false" as "true" | "false",
+  },
 }));
+
+vi.mock("@/lib/env", () => ({ env: () => testEnv }));
 
 import { sandboxClient } from "@/lib/payments/araf/sandbox-client";
 import { ArafUnavailableError } from "@/lib/payments/araf/types";
