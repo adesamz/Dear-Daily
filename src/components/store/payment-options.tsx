@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { retryPaymentAction, uploadReceiptAction } from "@/app/actions/checkout";
 import { Button } from "@/components/ui/button";
 import type { ProviderId } from "@/lib/payments/types";
+import { ArafAccountLinks } from "@/components/store/araf-account-links";
 
 export function RetryPayment({ orderNumber, token, methods, current }: { orderNumber: string; token: string; methods: { id: ProviderId; name: string; disabledReason?: string }[]; current: string }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
   return (
     <div className="space-y-3">
       {methods.some((m) => m.id === "araf") && (
-        <p className="text-xs text-ink-muted">For Pay with ARAF, you’ll continue to ARAF’s secure checkout to sign in or create an account. Complete any identity verification on ARAF, not on Dear & Daily.</p>
+        <div className="space-y-2"><p className="text-xs text-ink-muted">For Pay with ARAF, use your existing account or create one. You’ll continue to ARAF’s secure checkout when you start the payment. Complete any identity verification on ARAF, not on Dear & Daily.</p><ArafAccountLinks /></div>
       )}
       <div className="flex flex-wrap gap-3">
         {methods.map((m) => (

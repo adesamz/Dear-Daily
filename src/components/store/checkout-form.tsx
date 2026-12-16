@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
+import { ArafAccountLinks } from "@/components/store/araf-account-links";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -322,7 +323,8 @@ export function CheckoutForm(props: {
               <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
                 <div className="space-y-2">
-                  <p>You’ll continue to ARAF’s secure checkout, where you can sign in to an existing ARAF account or create one. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
+                  <p>You can sign in to your existing Pay with ARAF account or create one using the links below. When you place your order, you’ll continue to ARAF’s secure checkout. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
+                  <ArafAccountLinks />
                   <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
                 </div>
               </div>
