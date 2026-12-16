@@ -1,5 +1,4 @@
 import "server-only";
-import { env } from "@/lib/env";
 import { ArafUnavailableError, type ArafClient } from "./types";
 
 /**
@@ -21,8 +20,6 @@ function notReady(): never {
 export const liveClient: ArafClient = {
   environment: "production",
   async createSession() {
-    const e = env();
-    if (!e.ARAF_BASE_URL || !e.ARAF_CLIENT_ID || !e.ARAF_CLIENT_SECRET || !e.ARAF_MERCHANT_ID) notReady();
     notReady();
   },
   async getStatus() {

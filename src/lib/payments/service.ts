@@ -69,6 +69,22 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   if (!order) return { kind: "error", message: "Order not found." };
   if (order.environment !== environment) return { kind: "error", message: "This order belongs to a different payment environment." };
 
+  // Reuse an active order-specific ARAF session after a browser return/retry. The API also
+  // enforces duplicate protection, but this avoids creating an unnecessary local payment attempt.
+  if (provider === "araf" && env().ARAF_MODE === "sandbox") {
+    const { data: existing } = await db
+      .from("araf_checkout_sessions")
+      .select("checkout_url, expires_at, checkout_status, payments(reference)")
+      .eq("order_id", orderId)
+      .in("checkout_status", ["pending", "in_progress"])
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const payment = existing?.payments as unknown as { reference: string } | null;
+    if (existing?.checkout_url && payment?.reference) return { kind: "redirect", url: existing.checkout_url, reference: payment.reference };
+  }
+
   // Re-use a pending bank transfer rather than creating duplicates.
   if (provider === "bank_transfer") {
     const { data: existing } = await db
@@ -130,28 +146,64 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
 async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {
   const db = createAdminClient();
   const client = arafClient();
+  const vendorReference = env().ARAF_VENDOR_REFERENCE.trim();
+  if (!vendorReference) throw new ArafUnavailableError("Pay with ARAF vendor reference is not configured");
   const { data: session, error } = await db
     .from("araf_checkout_sessions")
     .insert({ order_id: order.id, payment_id: payment.id, environment: client.environment })
     .select("id")
     .single();
   if (error) throw error;
-  const { data: items } = await db.from("order_items").select("product_name, variant_name, quantity, unit_price_minor").eq("order_id", order.id);
+  const { data: items, error: itemsError } = await db.from("order_items").select("product_name, variant_name, quantity, unit_price_minor, sku, category_id").eq("order_id", order.id);
+  if (itemsError || !items?.length) throw new ArafUnavailableError("The order items could not be prepared for Pay with ARAF");
+  const categoryIds = [...new Set(items.map((item) => item.category_id).filter((id): id is string => !!id))];
+  const { data: categories, error: categoriesError } = categoryIds.length
+    ? await db.from("categories").select("id, slug").in("id", categoryIds)
+    : { data: [], error: null };
+  if (categoriesError) throw new ArafUnavailableError("The product categories could not be validated for Pay with ARAF");
+  const categorySlug = new Map((categories ?? []).map((category) => [category.id, category.slug]));
+  const arafItems = items.map((item) => {
+    const category = item.category_id ? categorySlug.get(item.category_id) : null;
+    if (!category || !item.sku) throw new ArafUnavailableError("Every Pay with ARAF item must have an eligible category and SKU");
+    return {
+      sku: item.sku,
+      name: `${item.product_name} ${item.variant_name}`,
+      quantity: item.quantity,
+      unitPriceMinor: item.unit_price_minor,
+      category,
+      vendorReference,
+    };
+  });
+  // Pay with ARAF requires amount = Σ(unit_amount × quantity). Delivery fees, tax and discounts cannot be
+  // expressed in the current contract, so such orders are refused here rather than sent with a mismatch.
+  const itemsTotal = items.reduce((sum, item) => sum + Number(item.unit_price_minor) * item.quantity, 0);
+  if (itemsTotal !== Number(payment.amount_minor)) throw new ArafUnavailableError("Pay with ARAF does not support this order's fees or discounts yet");
   const created = await client.createSession({
     sessionId: session.id,
     orderNumber: order.order_number,
     amountMinor: payment.amount_minor,
     currency: payment.currency,
     customer: { name: order.full_name, email: order.email, phone: order.phone },
-    items: (items ?? []).map((i) => ({ name: `${i.product_name} ${i.variant_name}`, quantity: i.quantity, unitPriceMinor: i.unit_price_minor })),
+    items: arafItems,
     returnUrl,
-    cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`,
+    cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}`,
   });
-  await db
-    .from("araf_checkout_sessions")
-    .update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt })
-    .eq("id", session.id);
-  await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "system", p_data: {} });
+  if (client.environment === "sandbox") {
+    if (!created.applicationReference || !created.partnerId) throw new ArafUnavailableError("Pay with ARAF returned incomplete application references");
+    const { error: saveError } = await db.rpc("araf_checkout_started", {
+      p_session_id: session.id,
+      p_external_session_id: created.externalSessionId,
+      p_application_reference: created.applicationReference,
+      p_partner_id: created.partnerId,
+      p_checkout_url: created.checkoutUrl,
+      p_expires_at: created.expiresAt,
+    });
+    if (saveError) throw saveError;
+  } else {
+    // Local simulator only; it is disabled in production and is never the sandbox integration path.
+    await db.from("araf_checkout_sessions").update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt }).eq("id", session.id);
+    await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "simulator", p_data: {} });
+  }
   return { kind: "redirect", url: created.checkoutUrl };
 }
 

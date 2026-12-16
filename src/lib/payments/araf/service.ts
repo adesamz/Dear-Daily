@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redact } from "@/lib/redact";
 import { logger } from "@/lib/logger";
 import { arafClient } from "./index";
+import type { ArafWebhookEvent } from "./types";
 
 /**
  * Apply a verified ARAF webhook. Approval/offer events only move the financing state; the order is
@@ -12,12 +13,15 @@ import { arafClient } from "./index";
 export async function handleArafWebhook(rawBody: string, headers: Headers) {
   const db = createAdminClient();
   let event;
+  const client = arafClient();
   try {
-    event = await arafClient().verifyWebhook(rawBody, headers);
+    event = await client.verifyWebhook(rawBody, headers);
   } catch (e) {
     logger.warn("araf.webhook_rejected", { error: (e as Error).message });
     return { status: 401 as const };
   }
+  if (client.environment === "sandbox") return handleSandboxEvent(db, event);
+
   const { data: session } = await db
     .from("araf_checkout_sessions")
     .select("id, status, payment_id, payments(reference)")
@@ -64,4 +68,55 @@ export async function handleArafWebhook(rawBody: string, headers: Headers) {
     return { status: permanent ? (200 as const) : (500 as const) };
   }
   return { status: 200 as const };
+}
+
+/**
+ * Sandbox partner events update checkout, financing, vendor-payment and release status only. None of
+ * them confirms the Dear & Daily order: payment confirmation needs a verified settlement, which the
+ * sandbox webhooks do not provide, and a redirect or checkout event is never proof of payment.
+ */
+async function handleSandboxEvent(db: ReturnType<typeof createAdminClient>, event: ArafWebhookEvent) {
+  const { data: session } = await db
+    .from("araf_checkout_sessions")
+    .select("id, payments(reference)")
+    .eq("application_reference", event.applicationReference ?? "")
+    .maybeSingle();
+  const reference = (session?.payments as unknown as { reference: string } | null)?.reference ?? null;
+
+  const { error: dupErr } = await db.from("payment_events").insert({
+    provider: "araf",
+    event_id: event.eventId,
+    event_type: event.eventType ?? "unknown",
+    reference,
+    signature_valid: true,
+    payload_redacted: redact(event),
+  });
+  if (dupErr) {
+    if (dupErr.code === "23505") return { status: 200 as const, duplicate: true };
+    throw dupErr;
+  }
+  if (!session || !event.applicationReference) {
+    await db.from("payment_events").update({ process_status: "ignored", error: "unknown application" }).eq("provider", "araf").eq("event_id", event.eventId);
+    return { status: 200 as const };
+  }
+  const { data: result, error } = await db.rpc("araf_sync_partner_event", {
+    p_session_id: session.id,
+    p_event_id: event.eventId,
+    p_resource_version: event.resourceVersion ?? -1,
+    p_checkout_status: event.checkoutStatus ?? null,
+    p_financing_status: event.financingStatus ?? null,
+    p_vendor_payment_status: event.vendorPaymentStatus ?? null,
+    p_release_status: event.releaseStatus ?? null,
+    p_note: event.eventType ?? null,
+  });
+  await db
+    .from("payment_events")
+    .update({ process_status: error ? "failed" : "processed", error: error?.message ?? null, processed_at: new Date().toISOString() })
+    .eq("provider", "araf")
+    .eq("event_id", event.eventId);
+  if (error) {
+    logger.error("araf.sandbox_sync_failed", { error: error.message });
+    return { status: 500 as const };
+  }
+  return { status: 200 as const, result };
 }
