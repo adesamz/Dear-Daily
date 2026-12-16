@@ -7,6 +7,8 @@ import { formatMoney } from "@/lib/money";
 import { formatDate, formatDateTime, humanize } from "@/lib/utils";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ActionButton } from "@/components/common/action-button";
+import { ArafCheckoutStatus } from "@/components/store/araf-checkout-status";
+import { arafCheckoutView, loadArafCheckoutRow } from "@/lib/payments/araf/customer-status";
 import { ReviewForm } from "@/components/account/review-form";
 import { Button } from "@/components/ui/button";
 
@@ -28,6 +30,7 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
   const addr = o.delivery_address as { street: string; city: string; state: string; landmark?: string } | null;
   const unpaid = o.fulfilment_status === "pending_payment" && ["unpaid", "failed", "pending"].includes(o.payment_status);
   const history = [...(o.order_status_history ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const arafView = o.payment_method === "araf" ? arafCheckoutView(await loadArafCheckoutRow(o.id)) : null;
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -61,6 +64,7 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
           {o.refunded_minor > 0 && <div className="flex justify-between text-sage"><dt>Refunded</dt><dd>{formatMoney(o.refunded_minor)}</dd></div>}
         </dl>
       </section>
+      {arafView && <ArafCheckoutStatus view={arafView} />}
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="rounded-[1.5rem] bg-white p-6 ring-1 ring-border">
           <h2 className="font-display text-lg text-plum">{o.fulfilment_method === "pickup" ? "Pickup" : "Delivery"}</h2>

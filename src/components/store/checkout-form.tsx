@@ -146,6 +146,9 @@ export function CheckoutForm(props: {
       if (araf.min !== null && total < araf.min) return `Available on orders from ${formatMoney(araf.min)}`;
       if (araf.max !== null && total > araf.max) return `Available on orders up to ${formatMoney(araf.max)}`;
       if (quote?.lines.some((l) => !l.araf_eligible)) return "Some items in your cart aren't eligible";
+      if (quote && (quote.delivery_fee_minor ?? 0) > 0) return "Not available with a delivery fee";
+      if (quote && (quote.tax_minor ?? 0) > 0) return "Not available when tax is added to the order";
+      if (quote && quote.discount_minor > 0) return "Not available with a discount or coupon";
     }
     return null;
   };

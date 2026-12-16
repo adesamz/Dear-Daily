@@ -8,11 +8,12 @@ const WEBHOOK_TOLERANCE_SECONDS = 300;
 
 function configured() {
   const e = env();
-  return e.APP_ENV !== "production" && e.PAYMENT_ENVIRONMENT === "test" && e.ARAF_SECRET_KEY?.startsWith("sk_test_") === true;
+  return e.APP_ENV !== "production" && e.PAYMENT_ENVIRONMENT === "test" && e.ARAF_SECRET_KEY?.startsWith("sk_test_") === true && !!e.ARAF_BASE_URL;
 }
 
 function apiBase() {
-  const base = env().ARAF_BASE_URL.replace(/\/+$/, "");
+  const base = (env().ARAF_BASE_URL ?? "").replace(/\/+$/, "");
+  if (!base) throw new ArafUnavailableError("Pay with ARAF sandbox base URL is not configured");
   return base.endsWith("/api/v1") ? base : `${base}/api/v1`;
 }
 
@@ -132,7 +133,7 @@ function equalHex(aHex: string, bHex: string) {
 }
 
 function checkoutStatusForEvent(event: string): ArafCheckoutStatus | undefined {
-  if (event === "application.created") return "in_progress";
+  if (event === "application.created") return "pending";
   if (event === "application.cancelled" || event === "order.cancelled") return "cancelled";
   if (event === "application.expired") return "expired";
   return undefined;

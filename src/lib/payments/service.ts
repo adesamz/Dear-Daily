@@ -69,6 +69,13 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
   if (!order) return { kind: "error", message: "Order not found." };
   if (order.environment !== environment) return { kind: "error", message: "This order belongs to a different payment environment." };
 
+  // Pay with ARAF finances exactly the product lines (Σ unit price × quantity). An order whose total includes
+  // a delivery fee, tax or discount cannot be expressed in that contract, so it is refused before any payment
+  // row exists. The order total is never altered to fit.
+  if (provider === "araf" && !(await arafChargesEligible(db, order.id, order.total_minor))) {
+    return { kind: "error", message: ARAF_CHARGES_MESSAGE };
+  }
+
   // Reuse an active order-specific ARAF session after a browser return/retry. The API also
   // enforces duplicate protection, but this avoids creating an unnecessary local payment attempt.
   if (provider === "araf" && env().ARAF_MODE === "sandbox") {
@@ -141,6 +148,16 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
       message: e instanceof ArafUnavailableError ? "Pay with ARAF is not available right now." : "We couldn't reach the payment provider. Please try again.",
     };
   }
+}
+
+export const ARAF_CHARGES_MESSAGE =
+  "Pay with ARAF isn't available for this order because it includes a delivery fee, tax or discount. Please choose another payment method.";
+
+async function arafChargesEligible(db: ReturnType<typeof createAdminClient>, orderId: string, totalMinor: number) {
+  const { data: items, error } = await db.from("order_items").select("unit_price_minor, quantity").eq("order_id", orderId);
+  if (error || !items?.length) return false;
+  const itemsTotal = items.reduce((sum, item) => sum + Number(item.unit_price_minor) * Number(item.quantity), 0);
+  return itemsTotal === Number(totalMinor);
 }
 
 async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {

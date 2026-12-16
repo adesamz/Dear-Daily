@@ -92,12 +92,16 @@ async function handleSandboxEvent(db: ReturnType<typeof createAdminClient>, even
     payload_redacted: redact(event),
   });
   if (dupErr) {
-    if (dupErr.code === "23505") return { status: 200 as const, duplicate: true };
-    throw dupErr;
+    if (dupErr.code !== "23505") throw dupErr;
+    // Only finished events are duplicates. A stored-but-failed event must be processed again on retry.
+    const { data: prior } = await db.from("payment_events").select("process_status").eq("provider", "araf").eq("event_id", event.eventId).maybeSingle();
+    if (prior?.process_status === "processed" || prior?.process_status === "ignored") return { status: 200 as const, duplicate: true };
   }
-  if (!session || !event.applicationReference) {
-    await db.from("payment_events").update({ process_status: "ignored", error: "unknown application" }).eq("provider", "araf").eq("event_id", event.eventId);
-    return { status: 200 as const };
+  if (!session) {
+    // The webhook can arrive before araf_checkout_started commits the application reference. Fail with 500 so
+    // ARAF retries the delivery; the row stays 'failed' and is reprocessed rather than dropped.
+    await db.from("payment_events").update({ process_status: "failed", error: "application not yet linked" }).eq("provider", "araf").eq("event_id", event.eventId);
+    return { status: 500 as const };
   }
   const { data: result, error } = await db.rpc("araf_sync_partner_event", {
     p_session_id: session.id,

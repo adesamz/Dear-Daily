@@ -115,7 +115,7 @@ describe("Pay with ARAF sandbox client", () => {
   it("accepts a correctly signed partner event", async () => {
     const { raw, headers } = signed(event());
     const parsed = await sandboxClient.verifyWebhook(raw, headers);
-    expect(parsed).toMatchObject({ eventId: "evt_test_1", applicationReference: "ARAF-2026-000010", checkoutStatus: "in_progress", financingStatus: "not_started" });
+    expect(parsed).toMatchObject({ eventId: "evt_test_1", applicationReference: "ARAF-2026-000010", checkoutStatus: "pending", financingStatus: "not_started" });
   });
 
   it("rejects a tampered body", async () => {

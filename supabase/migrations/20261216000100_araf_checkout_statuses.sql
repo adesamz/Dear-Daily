@@ -62,8 +62,9 @@ begin
          partner_id = p_partner_id,
          checkout_url = p_checkout_url,
          expires_at = p_expires_at,
-         checkout_status = 'pending',
-         financing_status = 'not_started'
+         checkout_status = case when s.checkout_status in ('initiated', 'pending') then 'pending' else s.checkout_status end,
+         financing_status = 'not_started',
+         status = 'application_pending'
    where id = p_session_id;
 
   update public.payments set status = 'pending' where id = s.payment_id and status = 'initiated';
@@ -76,7 +77,7 @@ begin
   return jsonb_build_object('checkout_status', 'pending', 'financing_status', 'not_started');
 end $$;
 
-revoke all on function public.araf_checkout_started(uuid, text, text, text, text, timestamptz) from public;
+revoke all on function public.araf_checkout_started(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.araf_checkout_started(uuid, text, text, text, text, timestamptz) to service_role;
 
 create or replace function public.araf_sync_partner_event(
@@ -101,14 +102,27 @@ begin
   if exists (select 1 from public.araf_session_events where event_id = p_event_id) then
     return jsonb_build_object('status', 'duplicate');
   end if;
-  if p_resource_version <= s.resource_version then
+  -- Equal versions describe the same ARAF application state (several events share one version), so they apply;
+  -- only strictly older versions are stale.
+  if p_resource_version < s.resource_version then
     insert into public.araf_session_events (session_id, event_id, resource_version, from_status, to_status, source, note)
     values (s.id, p_event_id, p_resource_version, s.checkout_status, s.checkout_status, 'webhook', 'Ignored stale/out-of-order event.');
     return jsonb_build_object('status', 'stale');
   end if;
 
+  -- Keep the legacy `status` column (read by admin screens) aligned with the new fields. It never becomes
+  -- 'settled' here: settlement is only set by the verified settlement path.
   update public.araf_checkout_sessions
-     set checkout_status = coalesce(p_checkout_status, checkout_status),
+     set status = case
+           when coalesce(p_financing_status, s.financing_status) = 'declined' then 'declined'
+           when coalesce(p_financing_status, s.financing_status) = 'approved' then 'offer_available'
+           when coalesce(p_financing_status, s.financing_status) = 'booked' then 'offer_accepted'
+           when coalesce(p_checkout_status, s.checkout_status) = 'cancelled' then 'cancelled'
+           when coalesce(p_checkout_status, s.checkout_status) = 'expired' then 'expired'
+           when coalesce(p_checkout_status, s.checkout_status) = 'failed' then 'failed'
+           else 'application_pending'
+         end,
+         checkout_status = coalesce(p_checkout_status, checkout_status),
          financing_status = coalesce(p_financing_status, financing_status),
          vendor_payment_status = coalesce(p_vendor_payment_status, vendor_payment_status),
          release_status = coalesce(p_release_status, release_status),
@@ -122,5 +136,5 @@ begin
   return jsonb_build_object('status', 'processed');
 end $$;
 
-revoke all on function public.araf_sync_partner_event(uuid, text, integer, text, text, text, text, text) from public;
+revoke all on function public.araf_sync_partner_event(uuid, text, integer, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.araf_sync_partner_event(uuid, text, integer, text, text, text, text, text) to service_role;

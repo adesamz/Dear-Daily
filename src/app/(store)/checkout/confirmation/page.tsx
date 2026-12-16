@@ -10,6 +10,8 @@ import { formatDate } from "@/lib/utils";
 import { OrderSummaryCard } from "@/components/store/order-summary";
 import { Button } from "@/components/ui/button";
 import { AutoRefresh } from "@/components/store/auto-refresh";
+import { ArafCheckoutStatus } from "@/components/store/araf-checkout-status";
+import { arafCheckoutView, loadArafCheckoutRow } from "@/lib/payments/araf/customer-status";
 
 export const metadata: Metadata = { title: "Order confirmation", robots: { index: false } };
 type SP = Record<string, string | string[] | undefined>;
@@ -33,6 +35,7 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
   const paid = order.payment_status === "paid" || order.payment_status === "partially_refunded";
   const failed = order.payment_status === "failed" || order.fulfilment_status === "cancelled";
   const paymentUrl = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
+  const arafView = order.payment_method === "araf" && !paid ? arafCheckoutView(await loadArafCheckoutRow(order.id)) : null;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
@@ -68,6 +71,7 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
             {order.payment_method !== "bank_transfer" && <AutoRefresh seconds={8} max={8} />}
           </>
         )}
+        {arafView && <div className="mt-6"><ArafCheckoutStatus view={arafView} /></div>}
         <div className="mt-8 flex flex-wrap gap-3 border-t border-border pt-6">
           <Button asChild variant="ghost"><Link href={`/track-order?order=${order.order_number}&t=${order.tracking_token}`}>Track this order</Link></Button>
           <Button asChild variant="ghost"><Link href="/shop">Continue shopping</Link></Button>

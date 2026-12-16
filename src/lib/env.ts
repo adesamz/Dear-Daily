@@ -19,7 +19,7 @@ const schema = z.object({
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_WEBHOOK_HASH: z.string().optional(),
   ARAF_MODE: z.enum(["simulator", "sandbox", "live", "disabled"]).default("disabled"),
-  ARAF_BASE_URL: z.string().url().default("https://pay-with-araf.onrender.com/api/v1"),
+  ARAF_BASE_URL: z.string().url().optional(),
   ARAF_SECRET_KEY: z.string().optional(),
   ARAF_VENDOR_REFERENCE: z.string().max(64).default("self"),
   ARAF_WEBHOOK_SECRET: z.string().optional(),
