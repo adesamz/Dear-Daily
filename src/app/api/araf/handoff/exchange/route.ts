@@ -5,7 +5,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  try { await enforceRateLimit(raf-handoff-exchange:, 30, 15 * 60_000); } catch { return NextResponse.json({ error: "rate_limited" }, { status: 429 }); }
+  try { await enforceRateLimit('araf-handoff-exchange:' + ip, 30, 15 * 60_000); } catch { return NextResponse.json({ error: "rate_limited" }, { status: 429 }); }
   const auth = request.headers.get("authorization");
   const secret = auth?.startsWith("Bearer ") ? auth.slice("Bearer ".length) : null;
   if (!requireServerSecret(secret)) {
