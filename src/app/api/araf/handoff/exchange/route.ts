@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   const codeHash = sha256Hex(code);
   const { data: row, error } = await admin
     .from("dd_araf_handoff_codes")
-    .select("id,user_id,client_id,redirect_uri,state_hash,return_to,expires_at,consumed_at")
+    .select("id,user_id,client_id,redirect_uri,state_hash,nonce_hash,return_to,expires_at,consumed_at")
     .eq("code_hash", codeHash)
     .maybeSingle();
   if (error || !row) return NextResponse.json({ error: "invalid_grant" }, { status: 400 });
