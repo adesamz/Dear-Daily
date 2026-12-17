@@ -31,6 +31,16 @@ export default async function AccountHome() {
         <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-2xl text-plum">Recent orders</h2><Link href="/account/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-plum">All orders <ArrowRight className="size-4" /></Link></div>
         <OrderList orders={orders} />
       </section>
+      <section className="rounded-[1.5rem] border border-border bg-white p-6">
+        <h2 className="font-display text-xl text-plum">Pay with ARAF portal demo</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Preview the customer portal using your signed-in Dear &amp; Daily profile. Financing and payment history are
+          clearly labelled samples.
+        </p>
+        <Button asChild variant="outline" className="mt-3">
+          <Link href="/araf-demo">Open ARAF demo</Link>
+        </Button>
+      </section>
       <section className="rounded-[1.5rem] bg-pistachio/60 p-6">
         <h2 className="font-display text-xl text-plum">Subscriptions</h2>
         <p className="mt-1 text-sm">{subs ? `You have ${subs} active subscription${subs > 1 ? "s" : ""}.` : "Never run out — set up a regular delivery."}</p>

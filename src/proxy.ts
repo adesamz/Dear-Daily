@@ -20,7 +20,7 @@ async function loadRedirects(): Promise<Map<string, Redirect>> {
   return map;
 }
 
-const PROTECTED = ["/account", "/admin", "/delivery", "/mfa"];
+const PROTECTED = ["/account", "/admin", "/delivery", "/mfa", "/araf-demo"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
