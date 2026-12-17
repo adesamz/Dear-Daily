@@ -15,7 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
-import { ArafAccountLinks } from "@/components/store/araf-account-links";
+import { arafEligibility, arafIneligibilityMessage, SIGN_IN_FOR_ARAF_MESSAGE } from "@/lib/payments/araf/eligibility";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -144,9 +144,20 @@ export function CheckoutForm(props: {
     if (p.min !== null && total < p.min) return `Available on orders from ${formatMoney(p.min)}`;
     if (p.max !== null && total > p.max) return `Available on orders up to ${formatMoney(p.max)}`;
     if (p.id === "araf") {
+      if (!props.signedIn) return SIGN_IN_FOR_ARAF_MESSAGE;
       if (araf.min !== null && total < araf.min) return `Available on orders from ${formatMoney(araf.min)}`;
       if (araf.max !== null && total > araf.max) return `Available on orders up to ${formatMoney(araf.max)}`;
       if (quote?.lines.some((l) => !l.araf_eligible)) return "Some items in your cart aren't eligible";
+      if (quote) {
+        const eligibility = arafEligibility({
+          itemsTotalMinor: quote.subtotal_minor,
+          deliveryFeeMinor: quote.delivery_fee_minor ?? 0,
+          taxMinor: quote.tax_minor,
+          discountMinor: quote.discount_minor,
+          totalMinor: quote.total_minor,
+        });
+        if (!eligibility.eligible) return arafIneligibilityMessage(eligibility.reasons);
+      }
     }
     return null;
   };
@@ -161,6 +172,22 @@ export function CheckoutForm(props: {
     const chosen = payments.find((p) => p.id === v.payment_method);
     if (!chosen || paymentEligible(chosen)) {
       form.setError("payment_method", { message: "Choose an available payment method" });
+      return;
+    }
+    // ARAF financing starts in the ARAF customer portal (not the old direct BVN checkout flow).
+    if (v.payment_method === "araf") {
+      if (!props.signedIn) {
+        window.location.assign("/login?next=/checkout");
+        return;
+      }
+      const arafLoginUrl = process.env.NEXT_PUBLIC_ARAF_CUSTOMER_LOGIN_URL;
+      if (!arafLoginUrl) {
+        setServerError("Pay with ARAF is not available right now.");
+        return;
+      }
+      const destination = new URL(arafLoginUrl);
+      destination.searchParams.set("return_to", `${window.location.origin}/checkout`);
+      window.location.assign(destination.toString());
       return;
     }
     setSubmitting(true);
@@ -188,7 +215,6 @@ export function CheckoutForm(props: {
         return;
       }
       await refresh();
-      // Redirect to the payment provider (Pay with ARAF returns a real checkout_url in sandbox/live).
       window.location.assign(res.redirect);
     } catch {
       setServerError("Something went wrong. Your card has not been charged. Please try again.");
@@ -206,7 +232,7 @@ export function CheckoutForm(props: {
         <section className="rounded-[2rem] bg-white p-6 ring-1 ring-border sm:p-8" aria-labelledby="s1">
           <h2 id="s1" className="font-display text-2xl text-plum"><span className="mr-2 text-berry-700">1</span>Your details</h2>
           {!props.signedIn && (
-            <p className="mt-2 text-sm text-ink-muted">Have an account? <Link className="font-semibold text-plum underline" href="/login?next=/checkout">Sign in</Link> to continue to checkout.</p>
+            <p className="mt-2 text-sm text-ink-muted">Have an account? <Link className="font-semibold text-plum underline" href="/login?next=/checkout">Sign in</Link> for faster checkout — or continue as a guest.</p>
           )}
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Field label="Full name" htmlFor="full_name" error={err("full_name")} className="sm:col-span-2"><Input id="full_name" autoComplete="name" {...register("full_name")} {...aria("full_name")} /></Field>
@@ -318,16 +344,16 @@ export function CheckoutForm(props: {
               {err("payment_method") && <p role="alert" className="text-sm text-[var(--color-danger)]">{err("payment_method")}</p>}
             </fieldset>
           )}
+          {payments.length > 0 && (
+            <p className="mt-4 flex justify-between border-t border-border pt-4 text-sm font-semibold text-plum">
+              <span>Total to pay (including delivery, tax and discounts)</span>
+              <span className="tabular-nums">{formatMoney(total)}</span>
+            </p>
+          )}
           {paymentMethod === "araf" && (
-            <div className="mt-4 space-y-4">
-              <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
-                <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
-                <div className="space-y-2">
-                  <p>Continue to the Pay with ARAF customer portal to choose whether to sign in or create an account. After that, return here and place your order to continue to ARAF’s secure payment flow. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
-                  <ArafAccountLinks />
-                  <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
-                </div>
-              </div>
+            <div className="mt-4 flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
+              <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
+              <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
             </div>
           )}
           {paymentMethod === "bank_transfer" && (
