@@ -1,24 +1,25 @@
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireServerSecret, safeEqual, sha256Hex } from "@/lib/araf-handoff";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  try { await enforceRateLimit(`araf-handoff-exchange:${ip}`, 30, 15 * 60_000); } catch { return NextResponse.json({ error: "rate_limited" }, { status: 429 }); }
+  try { await enforceRateLimit(raf-handoff-exchange:, 30, 15 * 60_000); } catch { return NextResponse.json({ error: "rate_limited" }, { status: 429 }); }
   const auth = request.headers.get("authorization");
   const secret = auth?.startsWith("Bearer ") ? auth.slice("Bearer ".length) : null;
   if (!requireServerSecret(secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: { code?: string; state?: string; redirect_uri?: string; client_id?: string };
+  let body: { code?: string; state?: string; nonce?: string; redirect_uri?: string; client_id?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
   const code = body.code ?? "";
   const state = body.state ?? "";
+  const nonce = body.nonce ?? "";
   const redirectUri = body.redirect_uri ?? "";
   const clientId = body.client_id ?? "";
-  if (!code || !state || !redirectUri || !clientId) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  if (!code || !state || !nonce || !redirectUri || !clientId) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
 
   const admin = createAdminClient();
   const codeHash = sha256Hex(code);
