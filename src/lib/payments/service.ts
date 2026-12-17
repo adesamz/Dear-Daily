@@ -9,7 +9,7 @@ import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
 import { arafEligibility, arafIneligibilityMessage, type ArafEligibility } from "./araf/eligibility";
-import { arafAccessDecision, linkTokenHash as hashLinkToken } from "./araf/customer-link";
+import { arafAccessDecision, arafOwnershipRequired, linkTokenHash as hashLinkToken } from "./araf/customer-link";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -68,7 +68,7 @@ export async function startPayment(orderId: string, provider: ProviderId, owner?
 
   const { data: order } = await db
     .from("orders")
-    .select("id, order_number, email, phone, full_name, total_minor, delivery_fee_minor, tax_minor, discount_minor, currency, tracking_token, payment_status, fulfilment_status, environment")
+    .select("id, user_id, order_number, email, phone, full_name, total_minor, delivery_fee_minor, tax_minor, discount_minor, currency, tracking_token, payment_status, fulfilment_status, environment")
     .eq("id", orderId)
     .single();
   if (!order) return { kind: "error", message: "Order not found." };
@@ -76,13 +76,18 @@ export async function startPayment(orderId: string, provider: ProviderId, owner?
 
   // Pay with ARAF is for signed-in customers only, and in sandbox only once ownership linking is confirmed.
   if (provider === "araf") {
+    const mode = env().ARAF_MODE;
+    const linkingEnabled = env().ARAF_CUSTOMER_LINKING_CONTRACT === "true";
     const access = arafAccessDecision({
-      signedIn: Boolean(owner),
+      signedIn: arafOwnershipRequired(mode, linkingEnabled) ? Boolean(owner) : Boolean(order.user_id),
       provider,
-      linkingEnabled: env().ARAF_CUSTOMER_LINKING_CONTRACT === "true",
-      sandbox: env().ARAF_MODE === "sandbox",
+      linkingEnabled,
+      sandbox: mode === "sandbox",
     });
     if (!access.allowed) return { kind: "error", message: access.message };
+    if (arafOwnershipRequired(mode, linkingEnabled) && !owner) {
+      return { kind: "error", message: "This Pay with ARAF checkout could not be linked to your account. Please try again." };
+    }
   }
 
   // Pay with ARAF's contract has no fee, tax or discount fields. An ineligible order is refused before any
@@ -183,7 +188,12 @@ async function arafOrderEligibility(
 }
 
 async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string, owner: ArafOwner | undefined): Promise<InitializeResult> {
-  if (!owner) throw new ArafUnavailableError("Pay with ARAF requires a signed-in customer");
+  // The local simulator does not use customer linking, so it must not require ownership fields (or the HMAC
+  // secret used to derive them) when linking is disabled. Sandbox/live still require a verified owner.
+  const mode = env().ARAF_MODE;
+  const linkingEnabled = env().ARAF_CUSTOMER_LINKING_CONTRACT === "true";
+  const ownerRequired = arafOwnershipRequired(mode, linkingEnabled);
+  if (ownerRequired && !owner) throw new ArafUnavailableError("Pay with ARAF requires a signed-in customer");
   const db = createAdminClient();
   const client = arafClient();
   const vendorReference = env().ARAF_VENDOR_REFERENCE.trim();
@@ -225,8 +235,9 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     currency: payment.currency,
     customer: { name: order.full_name, email: order.email, phone: order.phone },
     items: arafItems,
-    customerReference: owner.customerReference,
-    linkTokenHash: hashLinkToken(owner.linkToken),
+    ...(owner
+      ? { customerReference: owner.customerReference, linkTokenHash: hashLinkToken(owner.linkToken) }
+      : {}),
     returnUrl,
     cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}`,
   });
@@ -246,8 +257,12 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     await db.from("araf_checkout_sessions").update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt }).eq("id", session.id);
     await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "simulator", p_data: {} });
   }
-  // The raw token travels only in the URL fragment, which browsers never send to a server.
-  return { kind: "redirect", url: `${created.checkoutUrl}#link=${encodeURIComponent(owner.linkToken)}` };
+  // The raw token travels only in the URL fragment, which browsers never send to a server. It exists only
+  // when linking is enabled; the simulator has no link token and must not append an empty fragment.
+  return {
+    kind: "redirect",
+    url: owner ? `${created.checkoutUrl}#link=${encodeURIComponent(owner.linkToken)}` : created.checkoutUrl,
+  };
 }
 
 export type VerifyOutcome = "confirmed" | "already_confirmed" | "failed" | "pending" | "amount_mismatch" | "duplicate_payment" | "not_found" | "error";

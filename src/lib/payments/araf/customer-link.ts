@@ -29,6 +29,14 @@ export function newLinkToken(): { token: string; hash: string } {
 export { SIGN_IN_FOR_ARAF_MESSAGE, ARAF_NOT_ENABLED_MESSAGE } from "./eligibility";
 import { SIGN_IN_FOR_ARAF_MESSAGE, ARAF_NOT_ENABLED_MESSAGE } from "./eligibility";
 
+/**
+ * Ownership fields (and their server-side HMAC secret) are only required outside the local simulator, or when the
+ * customer-linking contract is explicitly enabled. The simulator must work with no owner and no secret.
+ */
+export function arafOwnershipRequired(mode: string, linkingEnabled: boolean): boolean {
+  return mode !== "simulator" || linkingEnabled;
+}
+
 export function arafAccessDecision(input: { signedIn: boolean; provider: string; linkingEnabled: boolean; sandbox: boolean }):
   | { allowed: true }
   | { allowed: false; message: string } {

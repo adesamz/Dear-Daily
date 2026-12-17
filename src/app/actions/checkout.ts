@@ -4,7 +4,7 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { getCart, clearCart, resolveCart, type Quote } from "@/lib/cart";
 import { getViewer } from "@/lib/auth";
-import { arafAccessDecision, arafCustomerReference, newLinkToken } from "@/lib/payments/araf/customer-link";
+import { arafAccessDecision, arafCustomerReference, arafOwnershipRequired, newLinkToken } from "@/lib/payments/araf/customer-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
@@ -104,6 +104,16 @@ function arafOwnerFor(userId: string): ArafOwner {
   };
 }
 
+/**
+ * Ownership fields are only needed when ARAF customer linking is enabled. The local simulator does not use
+ * customer linking, so it must not require or generate the HMAC secret when linking is disabled.
+ */
+function arafOwnerForCheckout(userId: string): ArafOwner | undefined {
+  const e = env();
+  if (!arafOwnershipRequired(e.ARAF_MODE, e.ARAF_CUSTOMER_LINKING_CONTRACT === "true")) return undefined;
+  return arafOwnerFor(userId);
+}
+
 export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrderResult> {
   try {
     await enforceRateLimit("checkout", 10, 10 * 60_000);
@@ -184,7 +194,11 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
   }
 
   const paymentPage = `/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`;
-  const result = await startPayment(order.order_id, data.payment_method as ProviderId, viewer && data.payment_method === "araf" ? arafOwnerFor(viewer.id) : undefined);
+  const result = await startPayment(
+    order.order_id,
+    data.payment_method as ProviderId,
+    viewer && data.payment_method === "araf" ? arafOwnerForCheckout(viewer.id) : undefined,
+  );
   if (result.kind === "redirect") return { ok: true, redirect: result.url, orderNumber: order.order_number };
   // Instructions (bank transfer) or a provider error: the payment page shows details and retry options.
   return { ok: true, redirect: result.kind === "error" ? `${paymentPage}&error=${encodeURIComponent(result.message)}` : paymentPage, orderNumber: order.order_number };
@@ -218,7 +232,7 @@ export async function retryPaymentAction(orderNumber: string, token: string, pro
     const { data: eligible } = await createAdminClient().rpc("araf_order_eligible", { p_order_id: order.id });
     if (!eligible) return { ok: false, error: "This order isn't eligible for Pay with ARAF." };
   }
-  const result = await startPayment(order.id, provider, provider === "araf" && viewer ? arafOwnerFor(viewer.id) : undefined);
+  const result = await startPayment(order.id, provider, provider === "araf" && viewer ? arafOwnerForCheckout(viewer.id) : undefined);
   if (result.kind === "error") return { ok: false, error: result.message };
   const page = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
   return { ok: true, redirect: result.kind === "redirect" ? result.url : page };

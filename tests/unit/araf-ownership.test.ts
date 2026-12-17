@@ -6,6 +6,7 @@ import {
   newLinkToken,
   SIGN_IN_FOR_ARAF_MESSAGE,
   ARAF_NOT_ENABLED_MESSAGE,
+  arafOwnershipRequired,
 } from "@/lib/payments/araf/customer-link";
 import { webhookBindingMismatch } from "@/lib/payments/araf/binding";
 
@@ -60,8 +61,27 @@ describe("link tokens", () => {
   });
 });
 
+describe("Pay with ARAF ownership requirement", () => {
+  it("does not require ownership fields (or the HMAC secret) in the local simulator when linking is off", () => {
+    expect(arafOwnershipRequired("simulator", false)).toBe(false);
+  });
+
+  it("requires ownership fields whenever linking is enabled, even in the simulator", () => {
+    expect(arafOwnershipRequired("simulator", true)).toBe(true);
+  });
+
+  it("requires ownership fields in sandbox and live checkout", () => {
+    expect(arafOwnershipRequired("sandbox", false)).toBe(true);
+    expect(arafOwnershipRequired("live", false)).toBe(true);
+  });
+});
+
 describe("Pay with ARAF access", () => {
   const base = { provider: "araf", linkingEnabled: true, sandbox: true };
+
+  it("allows a signed-in order owner on the simulator without customer linking", () => {
+    expect(arafAccessDecision({ provider: "araf", signedIn: true, linkingEnabled: false, sandbox: false })).toEqual({ allowed: true });
+  });
 
   it("never allows a guest to use Pay with ARAF, and says why", () => {
     expect(arafAccessDecision({ ...base, signedIn: false })).toEqual({ allowed: false, message: SIGN_IN_FOR_ARAF_MESSAGE });
