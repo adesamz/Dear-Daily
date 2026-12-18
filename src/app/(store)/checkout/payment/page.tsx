@@ -43,7 +43,8 @@ async function PaymentBody({ searchParams }: { searchParams: Promise<SP> }) {
       id: m.id as ProviderId,
       name: m.display_name,
       disabledReason:
-        m.id === "araf" && !arafEligible ? "Not eligible for this order"
+        m.id === "araf" && !order.user_id ? "Sign in to your Dear & Daily account to use Pay with ARAF"
+        : m.id === "araf" && !arafEligible ? "Not eligible for this order"
         : m.min_order_minor !== null && order.total_minor < m.min_order_minor ? `Minimum ${formatMoney(m.min_order_minor)}`
         : m.max_order_minor !== null && order.total_minor > m.max_order_minor ? `Maximum ${formatMoney(m.max_order_minor)}`
         : undefined,

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 
@@ -169,6 +170,22 @@ describe("ARAF sandbox checkout session creation", () => {
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
     });
+  });
+
+  it("binds the checkout to the signed-in Dear & Daily customer with customer_reference", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      session_id: "cs_test_654321",
+      application_reference: "ARAF-2026-000124",
+      checkout_url: "https://pay.araf.ng/c/cs_test_654321",
+      expires_at: "2026-12-15T12:00:00.000Z",
+    }), { status: 201 }));
+    const ref = createHash("sha256").update("dd-customer:" + "11111111-2222-4333-8444-555555555555").digest("hex");
+    await sandboxClient.createSession({ ...input, customerReference: ref });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    expect(payload.customer_reference).toBe(ref);
+    expect(payload.customer_reference).toMatch(/^[a-f0-9]{64}$/);
+    expect(String(init.body)).not.toContain("11111111-2222-4333-8444-555555555555");
   });
 
   it("retries transient DNS EBUSY errors using the same idempotency key", async () => {

@@ -9,19 +9,6 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const portalBase = process.env.NEXT_PUBLIC_ARAF_CUSTOMER_PORTAL_URL?.trim();
-  let arafPortalUrl: string | null = null;
-  if (portalBase) {
-    try {
-      const base = new URL(portalBase);
-      if (base.protocol === "https:" || base.hostname === "localhost") {
-        arafPortalUrl = new URL("/", base).toString();
-      }
-    } catch {
-      // Keep the ARAF option disabled when its portal URL is invalid.
-    }
-  }
-
   async function go(id: ProviderId) {
     setBusy(id);
     setError(null);
@@ -33,15 +20,11 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
     }
   }
 
-  function continueToAraf() {
-    if (arafPortalUrl) window.location.assign(arafPortalUrl);
-  }
-
   return (
     <div className="space-y-3">
       {methods.some((m) => m.id === "araf") && (
         <p className="text-xs text-ink-muted">
-          Continue to the Pay with ARAF customer portal to sign in or create an account and complete your payment there. Payment is handled on ARAF, not on Dear &amp; Daily.
+          Continue to Pay with ARAF: you go straight there, signed in with your Dear &amp; Daily account, with this order&apos;s cart.
         </p>
       )}
       <div className="flex flex-wrap gap-3">
@@ -49,9 +32,9 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
           <Button
             key={m.id}
             variant={m.id === current ? "primary" : "outline"}
-            disabled={Boolean(busy) || Boolean(m.disabledReason) || (m.id === "araf" && !arafPortalUrl)}
-            onClick={m.id === "araf" ? continueToAraf : () => go(m.id)}
-            title={m.disabledReason || (m.id === "araf" && !arafPortalUrl ? "ARAF customer portal URL is not configured." : undefined)}
+            disabled={Boolean(busy) || Boolean(m.disabledReason)}
+            onClick={() => go(m.id)}
+            title={m.disabledReason || undefined}
           >
             {busy === m.id ? "Starting..." : m.id === "araf" ? "Continue to Pay with ARAF" : m.id === current ? `Pay with ${m.name}` : `Use ${m.name}`}
           </Button>

@@ -181,7 +181,11 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
   const categorySlug = new Map((categories ?? []).map((c) => [c.id, c.slug]));
   const vendorReference = env().ARAF_VENDOR_REFERENCE;
   const { data: orderOwner2 } = await db.from("orders").select("user_id").eq("id", order.id).maybeSingle();
-  const ddCustomerRef = orderOwner2?.user_id ? createHash("sha256").update("dd-customer:" + orderOwner2.user_id).digest("hex") : undefined;
+  if (!orderOwner2?.user_id) {
+    // Pay with ARAF signs the customer in with their Dear & Daily account, so a guest order cannot use it.
+    throw new ArafUnavailableError("Pay with ARAF needs a signed-in Dear & Daily customer");
+  }
+  const ddCustomerRef = createHash("sha256").update("dd-customer:" + orderOwner2.user_id).digest("hex");
   const created = await client.createSession({
     sessionId: session.id,
     orderNumber: order.order_number,

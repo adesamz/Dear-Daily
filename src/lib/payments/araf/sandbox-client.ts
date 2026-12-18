@@ -210,6 +210,9 @@ export const sandboxClient: ArafClient = {
         },
         return_url: input.returnUrl,
         cancel_url: input.cancelUrl,
+        // Binds the checkout to this Dear & Daily customer: Pay with ARAF shows it only to the same customer, signed
+        // in through Dear & Daily. sha256("dd-customer:" + Dear & Daily user ID); the raw ID never leaves us.
+        ...(input.customerReference ? { customer_reference: input.customerReference } : {}),
       }),
     });
     const body = (await res.json().catch(() => ({}))) as {

@@ -15,7 +15,6 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
-import { ArafAccountLinks } from "@/components/store/araf-account-links";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -144,6 +143,7 @@ export function CheckoutForm(props: {
     if (p.min !== null && total < p.min) return `Available on orders from ${formatMoney(p.min)}`;
     if (p.max !== null && total > p.max) return `Available on orders up to ${formatMoney(p.max)}`;
     if (p.id === "araf") {
+      if (!props.signedIn) return "Sign in to your Dear & Daily account to use Pay with ARAF";
       if (araf.min !== null && total < araf.min) return `Available on orders from ${formatMoney(araf.min)}`;
       if (araf.max !== null && total > araf.max) return `Available on orders up to ${formatMoney(araf.max)}`;
       if (quote?.lines.some((l) => !l.araf_eligible)) return "Some items in your cart aren't eligible";
@@ -323,8 +323,7 @@ export function CheckoutForm(props: {
               <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
                 <div className="space-y-2">
-                  <p>Continue to the Pay with ARAF customer portal to choose whether to sign in or create an account. After that, return here and place your order to continue to ARAF’s secure payment flow. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
-                  <ArafAccountLinks />
+                  <p>Place your order and you&apos;ll go straight to Pay with ARAF, already signed in with your Dear &amp; Daily account. Your cart goes with you. Never enter your BVN or one-time code on Dear &amp; Daily.</p>
                   <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
                 </div>
               </div>
