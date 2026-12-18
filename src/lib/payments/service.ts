@@ -8,6 +8,8 @@ import { paystack } from "./paystack";
 import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
+import { signPurchaseHandoff } from "./araf/handoff-token";
+import { createHash } from "node:crypto";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -199,6 +201,30 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     .from("araf_checkout_sessions")
     .update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt })
     .eq("id", session.id);
+
+  // Signed purchase handoff token (server-generated amount/order ref). Optional when keys are not configured.
+  try {
+    const signed = signPurchaseHandoff({
+      iss: process.env.DD_ARAF_HANDOFF_ISSUER ?? "dear-daily",
+      aud: process.env.DD_ARAF_HANDOFF_AUDIENCE ?? "pay-with-araf",
+      merchant_id: process.env.ARAF_MERCHANT_ID ?? "dear-daily",
+      order_reference: order.order_number,
+      amount_kobo: payment.amount_minor,
+      currency: "NGN",
+      transaction_id: "dd-order-" + order.order_number + "-" + payment.reference,
+    });
+    await db.from("araf_purchase_handoff_tokens").insert({
+      order_id: order.id,
+      transaction_id: signed.payload.transaction_id,
+      order_reference: signed.payload.order_reference,
+      amount_kobo: signed.payload.amount_kobo,
+      currency: signed.payload.currency,
+      token_hash: createHash("sha256").update(signed.token).digest("hex"),
+      expires_at: new Date(signed.payload.exp * 1000).toISOString(),
+    });
+  } catch (e) {
+    logger.warn("araf.handoff_token_skipped", { order: order.order_number, error: (e as Error).message });
+  }
   await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "system", p_data: {} });
   return { kind: "redirect", url: created.checkoutUrl };
 }
