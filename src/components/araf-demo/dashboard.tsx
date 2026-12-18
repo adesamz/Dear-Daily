@@ -134,14 +134,14 @@ function Home({ profile, go, transactions }: { profile: ArafDemoProfile; go: (ta
         <Panel title="Financing summary" tag={<Tag>Sample</Tag>} description="Illustrative only. No real financing record.">
           <dl className="grid gap-3 text-sm">
             <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Active applications</dt><dd className="font-semibold text-plum">1 sample</dd></div>
-            <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Next repayment</dt><dd className="font-semibold text-plum">{money(1400000)}</dd></div>
+            <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Next repayment</dt><dd className="font-semibold text-plum">Sample only</dd></div>
             <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Outstanding</dt><dd className="font-semibold text-plum">Sample only</dd></div>
           </dl>
           <Button type="button" size="sm" variant="link" className="mt-3 px-0" onClick={() => go("tracker")}>Open financing tracker</Button>
         </Panel>
       </div>
 
-      <Panel title="Recent activity" tag={<Tag>Sample</Tag>} description="Sample records are labelled and do not represent real payments.">
+      <Panel title="Recent activity" tag={transactions.length ? <Tag tone="live">Live</Tag> : <Tag>Sample</Tag>} description={transactions.length ? "Recent Dear & Daily order/payment activity for your account." : "Sample records are labelled and do not represent real payments."}>
         <ul className="space-y-3">
           {(transactions.length ? transactions : DEMO_TRANSACTIONS).map((tx) => (
             <li key={tx.reference} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream px-4 py-3">

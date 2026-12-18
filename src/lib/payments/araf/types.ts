@@ -20,6 +20,8 @@ export type ArafCreateSessionInput = {
   items: { name: string; quantity: number; unitPriceMinor: number; sku?: string; category?: string; vendorReference?: string }[];
   returnUrl: string;
   cancelUrl: string;
+  /** Opaque DD customer reference (sha256 hex). Sent for secure DD-originated identity binding. */
+  customerReference?: string;
 };
 
 export type ArafCreateSessionResult = { externalSessionId: string; checkoutUrl: string; expiresAt: string | null };
