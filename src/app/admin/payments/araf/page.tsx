@@ -43,7 +43,7 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
       </div>
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <Stat label="Sessions (last 100)" value={sessions.length} />
-        <Stat label="In review / offer" value={by(["application_pending", "application_in_progress", "under_review", "offer_available", "offer_accepted"])} />
+        <Stat label="Submitted / in review / offer" value={by(["application_pending", "application_in_progress", "submitted", "under_review", "offer_available", "offer_accepted"])} />
         <Stat label="Awaiting settlement" value={by(["settlement_pending"])} tone={by(["settlement_pending"]) ? "warning" : undefined} hint="Not paid — goods held" />
         <Stat label="Settled" value={by(["settled"])} />
       </div>

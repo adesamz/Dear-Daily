@@ -28,7 +28,8 @@ const EVENT_STATUS: Record<string, ArafStatus | null> = {
   "application.action_required": "application_in_progress",
   "application.under_review": "under_review",
   "application.eligible": "offer_available",
-  "application.submitted": "offer_accepted",
+  // Submitted to Pay with ARAF: an open application, not an approval.
+  "application.submitted": "submitted",
   "application.equity_confirmed": "offer_accepted",
   "application.declined": "declined",
   "application.cancelled": "cancelled",

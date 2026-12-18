@@ -6,7 +6,7 @@
  * mirrors the commerce-side state machine (araf_checkout_sessions.status).
  */
 export const ARAF_STATUSES = [
-  "initiated", "application_pending", "application_in_progress", "under_review", "offer_available",
+  "initiated", "application_pending", "application_in_progress", "submitted", "under_review", "offer_available",
   "offer_accepted", "declined", "settlement_pending", "settled", "failed", "expired", "cancelled", "reversed",
 ] as const;
 export type ArafStatus = (typeof ARAF_STATUSES)[number];

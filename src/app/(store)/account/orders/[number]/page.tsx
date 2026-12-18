@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ArafTracker } from "@/components/store/araf-tracker";
 import { requireUser } from "@/lib/auth";
 import { cancelMyOrderAction, reorderAction } from "@/app/actions/account";
 import { formatMoney } from "@/lib/money";
@@ -23,6 +25,10 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
     .eq("order_number", number.toUpperCase())
     .maybeSingle();
   if (!o) notFound();
+  // Pay with ARAF status (the order was loaded for this signed-in owner only; sessions are not customer-readable via RLS).
+  const arafStatus = o.payment_method === "araf"
+    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", o.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
+    : null;
   const { data: reviewed } = await sb.from("reviews").select("product_id").eq("user_id", viewer.id);
   const reviewedIds = new Set((reviewed ?? []).map((r) => r.product_id));
   const addr = o.delivery_address as { street: string; city: string; state: string; landmark?: string } | null;
@@ -38,6 +44,7 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
         </div>
         <div className="flex flex-wrap gap-2"><StatusBadge status={o.payment_status} /><StatusBadge status={o.fulfilment_status} /></div>
       </header>
+      {o.payment_method === "araf" && <ArafTracker status={arafStatus} />}
       <div className="flex flex-wrap gap-3">
         {unpaid && <Button asChild><Link href={`/checkout/payment?order=${o.order_number}&t=${o.tracking_token}`}>Complete payment</Link></Button>}
         <ActionButton variant="outline" action={reorderAction.bind(null, o.id)} pendingLabel="Adding…">Order again</ActionButton>

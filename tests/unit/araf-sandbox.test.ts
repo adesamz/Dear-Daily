@@ -104,6 +104,20 @@ describe("ARAF sandbox webhook verification", () => {
     await expect(sandboxClient.verifyWebhook(raw, headers)).rejects.toBeInstanceOf(ArafIgnoredEvent);
   });
 
+  it("records application.submitted as Submitted (an open application, not an approval)", async () => {
+    const { raw, headers } = signed({
+      event_id: "evt_test_submitted",
+      event: "application.submitted",
+      created_at: "2026-12-18T10:00:00.000Z",
+      livemode: false,
+      data: { application_reference: "ARAF-2026-000003", merchant_order_reference: "DD-TEST-3", status: "SUBMITTED" },
+    });
+    const evt = await sandboxClient.verifyWebhook(raw, headers);
+    expect(evt.status).toBe("submitted");
+    expect(evt.externalSessionId).toBe("ARAF-2026-000003");
+    expect(evt.settlement).toBeUndefined();
+  });
+
   it("rejects a request with no signature header", async () => {
     const { raw } = signed(release);
     await expect(sandboxClient.verifyWebhook(raw, new Headers())).rejects.toThrow(/bad signature/);

@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/utils";
 import { OrderSummaryCard } from "@/components/store/order-summary";
 import { Button } from "@/components/ui/button";
 import { AutoRefresh } from "@/components/store/auto-refresh";
+import { ArafTracker } from "@/components/store/araf-tracker";
 
 export const metadata: Metadata = { title: "Order confirmation", robots: { index: false } };
 type SP = Record<string, string | string[] | undefined>;
@@ -33,6 +34,10 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
   const paid = order.payment_status === "paid" || order.payment_status === "partially_refunded";
   const failed = order.payment_status === "failed" || order.fulfilment_status === "cancelled";
   const paymentUrl = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
+  // Pay with ARAF status for this order (the order itself is already authorised above).
+  const arafStatus = order.payment_method === "araf"
+    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", order.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
+    : null;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
@@ -59,12 +64,13 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
               Order <strong>{order.order_number}</strong> is reserved. {order.payment_method === "bank_transfer"
                 ? "We'll confirm it once your transfer arrives in our account."
                 : order.payment_method === "araf"
-                  ? "Your ARAF application is in progress. Approval alone doesn't confirm the order — it's confirmed once ARAF settles the payment."
+                  ? "Your order was submitted to Pay with ARAF. Approval alone doesn't confirm the order — it's confirmed once Pay with ARAF settles the payment."
                   : "We're confirming your payment with the provider. This page refreshes automatically."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild variant="outline"><Link href={paymentUrl}>Payment options</Link></Button>
             </div>
+            {order.payment_method === "araf" && <ArafTracker status={arafStatus} />}
             {order.payment_method !== "bank_transfer" && <AutoRefresh seconds={8} max={8} />}
           </>
         )}
