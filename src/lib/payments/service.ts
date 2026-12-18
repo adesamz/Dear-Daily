@@ -198,6 +198,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     })),
     returnUrl,
     cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}`,
+    customerReference: ddCustomerRef,
   });
   await db
     .from("araf_checkout_sessions")
