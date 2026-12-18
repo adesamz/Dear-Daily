@@ -8,7 +8,8 @@ import { paystack } from "./paystack";
 import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
-import { isArafSandboxTestBvn } from "./araf/sandbox-identities";
+import { signPurchaseHandoff } from "./araf/handoff-token";
+import { createHash } from "node:crypto";
 import {
   PaymentProviderError,
   type InitializeResult,
@@ -31,6 +32,36 @@ export function providerReady(provider: ProviderId): boolean {
 
 function newReference(orderNumber: string) {
   return `${orderNumber}-${randomBytes(5).toString("hex")}`.toUpperCase();
+}
+
+function paymentErrorDiagnostics(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { error_name: "UnknownError" };
+  const cause = (error as Error & { cause?: unknown }).cause;
+  if (!cause || typeof cause !== "object") return { error_name: error.name };
+  const c = cause as {
+    name?: unknown; message?: unknown; code?: unknown; syscall?: unknown;
+    hostname?: unknown; port?: unknown;
+  };
+  const causeMessage = typeof c.message === "string"
+    ? c.message.replace(/https?:\/\/[^\\s"'\x60]+/g, "[url]").slice(0, 240)
+    : undefined;
+  return {
+    error_name: error.name,
+    cause_name: typeof c.name === "string" ? c.name : undefined,
+    cause_code: typeof c.code === "string" ? c.code : undefined,
+    cause_syscall: typeof c.syscall === "string" ? c.syscall : undefined,
+    cause_hostname: typeof c.hostname === "string" ? c.hostname : undefined,
+    cause_port: typeof c.port === "number" ? c.port : undefined,
+    cause_message: causeMessage,
+  };
+}
+
+function arafEndpointHost(): string {
+  try {
+    return new URL(env().ARAF_BASE_URL || "https://pay-with-araf.onrender.com/api/v1").host;
+  } catch {
+    return "invalid-url";
+  }
 }
 
 async function logAttempt(row: {
@@ -57,13 +88,10 @@ export type StartPaymentResult =
  * Start (or restart) a payment for an unpaid order. Each attempt gets a fresh reference; the order's
  * total is authoritative (amount comes from the database, never the browser).
  */
-export async function startPayment(orderId: string, provider: ProviderId, arafBvn?: string): Promise<StartPaymentResult> {
+export async function startPayment(orderId: string, provider: ProviderId): Promise<StartPaymentResult> {
   const db = createAdminClient();
   const environment = env().PAYMENT_ENVIRONMENT;
   if (!providerReady(provider)) return { kind: "error", message: "This payment method is not available right now." };
-  if (provider === "araf" && !isArafSandboxTestBvn(arafBvn)) {
-    return { kind: "error", message: "For this ARAF sandbox test, use one of ARAF's published synthetic test BVNs." };
-  }
 
   const { data: order } = await db
     .from("orders")
@@ -101,19 +129,24 @@ export async function startPayment(orderId: string, provider: ProviderId, arafBv
     return { kind: "error", message: msg };
   }
   const pay = payment as PaymentRecord;
-  const returnUrl = `${siteUrl()}/checkout/confirmation?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}&ref=${encodeURIComponent(reference)}`;
+  const returnUrl = `${siteUrl()}/checkout/confirmation?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}&ref=${encodeURIComponent(reference)}`;
 
   try {
     let result: InitializeResult;
     if (provider === "araf") {
-      result = await startArafSession(order as OrderForPayment, pay, returnUrl, arafBvn!);
+      result = await startArafSession(order as OrderForPayment, pay, returnUrl);
     } else {
       result = await adapters[provider].initialize({ order: order as OrderForPayment, payment: pay, returnUrl });
     }
     await logAttempt({ payment_id: pay.id, order_id: orderId, provider, operation: "initialize", status: "ok" });
     return result.kind === "redirect" ? { kind: "redirect", url: result.url, reference } : { kind: "instructions", reference };
   } catch (e) {
-    logger.error("payment.initialize_failed", { provider, order: order.order_number, error: (e as Error).message });
+    logger.error("payment.initialize_failed", {
+      provider,
+      order: order.order_number,
+      error: (e as Error).message,
+      ...(provider === "araf" ? { araf_base_host: arafEndpointHost(), ...paymentErrorDiagnostics(e) } : {}),
+    });
     await logAttempt({
       payment_id: pay.id,
       order_id: orderId,
@@ -131,7 +164,7 @@ export async function startPayment(orderId: string, provider: ProviderId, arafBv
   }
 }
 
-async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string, bvn: string): Promise<InitializeResult> {
+async function startArafSession(order: OrderForPayment, payment: PaymentRecord, returnUrl: string): Promise<InitializeResult> {
   const db = createAdminClient();
   const client = arafClient();
   const { data: session, error } = await db
@@ -152,7 +185,7 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     orderNumber: order.order_number,
     amountMinor: payment.amount_minor,
     currency: payment.currency,
-    customer: { name: order.full_name, email: order.email, phone: order.phone, bvn },
+    customer: { name: order.full_name, email: order.email, phone: order.phone },
     items: (items ?? []).map((i) => ({
       name: `${i.product_name} ${i.variant_name}`,
       quantity: i.quantity,
@@ -162,12 +195,36 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
       vendorReference,
     })),
     returnUrl,
-    cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`,
+    cancelUrl: `${siteUrl()}/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.tracking_token)}`,
   });
   await db
     .from("araf_checkout_sessions")
     .update({ external_session_id: created.externalSessionId, checkout_url: created.checkoutUrl, expires_at: created.expiresAt })
     .eq("id", session.id);
+
+  // Signed purchase handoff token (server-generated amount/order ref). Optional when keys are not configured.
+  try {
+    const signed = signPurchaseHandoff({
+      iss: process.env.DD_ARAF_HANDOFF_ISSUER ?? "dear-daily",
+      aud: process.env.DD_ARAF_HANDOFF_AUDIENCE ?? "pay-with-araf",
+      merchant_id: process.env.ARAF_MERCHANT_ID ?? "dear-daily",
+      order_reference: order.order_number,
+      amount_kobo: payment.amount_minor,
+      currency: "NGN",
+      transaction_id: "dd-order-" + order.order_number + "-" + payment.reference,
+    });
+    await db.from("araf_purchase_handoff_tokens").insert({
+      order_id: order.id,
+      transaction_id: signed.payload.transaction_id,
+      order_reference: signed.payload.order_reference,
+      amount_kobo: signed.payload.amount_kobo,
+      currency: signed.payload.currency,
+      token_hash: createHash("sha256").update(signed.token).digest("hex"),
+      expires_at: new Date(signed.payload.exp * 1000).toISOString(),
+    });
+  } catch (e) {
+    logger.warn("araf.handoff_token_skipped", { order: order.order_number, error: (e as Error).message });
+  }
   await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "system", p_data: {} });
   return { kind: "redirect", url: created.checkoutUrl };
 }

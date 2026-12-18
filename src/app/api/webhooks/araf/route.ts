@@ -3,8 +3,9 @@ import { arafAvailable } from "@/lib/payments/araf";
 import { logger } from "@/lib/logger";
 
 /**
- * ARAF webhook endpoint. While live ARAF is not implemented this only accepts SIMULATOR events
- * (signed with ARAF_WEBHOOK_SECRET) in non-production environments; otherwise it returns 503.
+ * Pay with ARAF webhook endpoint. The sandbox client accepts only signed sandbox events.
+ * Release-authorisation events are additionally checked against the partner API before settlement.
+ * The production/live client remains disabled until separately approved and implemented.
  */
 export async function POST(request: Request) {
   if (!arafAvailable()) return new Response("ARAF integration not enabled", { status: 503 });

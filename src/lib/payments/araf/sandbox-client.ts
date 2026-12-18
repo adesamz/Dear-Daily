@@ -58,6 +58,37 @@ function customerNameFields(fullName: string) {
   return { first_name: firstName, ...(lastName ? { last_name: lastName } : {}) };
 }
 
+/**
+ * Vercel/Node can temporarily return EBUSY or EAI_AGAIN from the OS DNS resolver.
+ * Retry only those transient resolver failures. Keep the same request body and
+ * Idempotency-Key across attempts so a lost response cannot create a duplicate session.
+ */
+function networkErrorCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (!current || typeof current !== "object") break;
+    const candidate = current as { code?: unknown; cause?: unknown };
+    if (typeof candidate.code === "string") return candidate.code;
+    current = candidate.cause;
+  }
+  return undefined;
+}
+
+async function fetchArafWithDnsRetry(url: string, init: RequestInit): Promise<Response> {
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    } catch (error) {
+      const code = networkErrorCode(error);
+      const retryable = code === "EBUSY" || code === "EAI_AGAIN";
+      if (!retryable || attempt === maxAttempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+    }
+  }
+  throw new ArafUnavailableError("ARAF request failed after DNS retries");
+}
+
 function baseUrl() {
   return env().ARAF_BASE_URL || DEFAULT_BASE_URL;
 }
@@ -74,6 +105,40 @@ function secretKey() {
   const key = env().ARAF_SECRET_KEY;
   if (!key || !key.startsWith("sk_test_")) throw new ArafUnavailableError("ARAF_SECRET_KEY (sk_test_…) is not configured");
   return key;
+}
+
+type ReleaseAuthorization = {
+  status?: string;
+  release_authorized?: boolean;
+  application_reference?: string;
+  merchant_order_reference?: string;
+  payment_reference?: string;
+  payment_status?: string;
+  vendor_payment_amount?: number;
+  currency?: string;
+  simulated?: boolean;
+  livemode?: boolean;
+};
+
+/**
+ * A signed release webhook is a notification, not the authority to release goods.
+ * Confirm the release against Pay with ARAF's tenant-scoped partner API before
+ * allowing the commerce database to mark the order settled.
+ */
+async function getVerifiedRelease(reference: string): Promise<ReleaseAuthorization> {
+  const response = await fetchArafWithDnsRetry(`${baseUrl()}/releases/${encodeURIComponent(reference)}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${secretKey()}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  const payload = (await response.json().catch(() => null)) as ReleaseAuthorization | null;
+  if (!response.ok || !payload) {
+    throw new ArafUnavailableError(`Pay with ARAF release verification failed (HTTP ${response.status})`);
+  }
+  return payload;
 }
 
 function verifyArafSignature(rawBody: string, header: string | null, secret: string, now = Math.floor(Date.now() / 1000)) {
@@ -126,7 +191,7 @@ export const sandboxClient: ArafClient = {
       category: i.category!,
       vendor_reference: i.vendorReference!,
     }));
-    const res = await fetch(`${baseUrl()}/checkout/sessions`, {
+    const res = await fetchArafWithDnsRetry(`${baseUrl()}/checkout/sessions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${secretKey()}`,
@@ -141,13 +206,11 @@ export const sandboxClient: ArafClient = {
         customer: {
           email: input.customer.email,
           phone: input.customer.phone || undefined,
-          bvn: input.customer.bvn || undefined,
           ...customerNameFields(input.customer.name),
         },
         return_url: input.returnUrl,
         cancel_url: input.cancelUrl,
       }),
-      signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => ({}))) as {
       session_id?: string;
@@ -156,15 +219,30 @@ export const sandboxClient: ArafClient = {
       expires_at?: string;
       error?: {
         code?: string;
+        message?: string;
         correlation_id?: string;
-        details?: { errors?: string[] };
+        details?: {
+          errors?: string[];
+          fields?: Array<{ path?: string; message?: string }>;
+        };
       };
     };
     if (!res.ok || !body.application_reference || !body.checkout_url) {
       const code = body.error?.code ?? res.status;
       const reasons = body.error?.details?.errors?.filter((reason) => typeof reason === "string").join(",");
+      const fields = body.error?.details?.fields
+        ?.filter((field) => typeof field.path === "string" && typeof field.message === "string")
+        .map((field) => `${field.path}: ${field.message}`)
+        .join("; ");
+      const providerMessage = body.error?.message?.slice(0, 200);
       const correlationId = body.error?.correlation_id ?? res.headers.get("x-correlation-id");
-      const diagnostics = [reasons, correlationId ? `correlation_id=${correlationId}` : undefined].filter(Boolean).join(" ");
+      const diagnostics = [
+        providerMessage,
+        reasons,
+        fields ? `fields=${fields}` : undefined,
+        `http_status=${res.status}`,
+        correlationId ? `correlation_id=${correlationId}` : undefined,
+      ].filter(Boolean).join(" | ");
       throw new ArafUnavailableError(`ARAF rejected the checkout: ${code}${diagnostics ? ` (${diagnostics})` : ""}`);
     }
     return { externalSessionId: body.application_reference, checkoutUrl: body.checkout_url, expiresAt: body.expires_at ?? null };
@@ -180,17 +258,51 @@ export const sandboxClient: ArafClient = {
     if (!verifyArafSignature(rawBody, headers.get("araf-signature"), secret)) throw new ArafUnavailableError("webhook rejected: bad signature");
     const evt = JSON.parse(rawBody) as {
       event_id?: string; event?: string; created_at?: string; livemode?: boolean;
-      data?: { application_reference?: string; release_reference?: string; vendor_payment_amount?: number; currency?: string; status?: string };
+      data?: {
+        application_reference?: string;
+        merchant_order_reference?: string;
+        release_reference?: string;
+        payment_reference?: string;
+        vendor_payment_amount?: number;
+        currency?: string;
+        status?: string;
+      };
     };
     if (evt.livemode !== false) throw new ArafUnavailableError("webhook rejected: not a sandbox event");
     if (!evt.event_id || !evt.event || !evt.data?.application_reference) throw new ArafUnavailableError("webhook rejected: malformed event");
     if (!(evt.event in EVENT_STATUS)) throw new ArafIgnoredEvent(evt.event);
     const status = EVENT_STATUS[evt.event];
     if (status === null) throw new ArafIgnoredEvent(evt.event);
-    const settlement =
-      evt.event === "goods.release_authorized" && evt.data.release_reference && evt.data.vendor_payment_amount
-        ? { reference: evt.data.release_reference, amountMinor: evt.data.vendor_payment_amount, currency: evt.data.currency ?? "NGN" }
-        : undefined;
+    let settlement: ArafWebhookEvent["settlement"];
+    if (evt.event === "goods.release_authorized") {
+      const releaseReference = evt.data.release_reference;
+      if (typeof releaseReference !== "string" || !releaseReference) {
+        throw new ArafUnavailableError("webhook rejected: release reference missing");
+      }
+      const release = await getVerifiedRelease(releaseReference);
+      if (
+        release.status !== "AUTHORIZED" ||
+        release.release_authorized !== true ||
+        release.payment_status !== "CONFIRMED" ||
+        release.simulated !== true ||
+        release.livemode !== false ||
+        release.application_reference !== evt.data.application_reference ||
+        (typeof evt.data.merchant_order_reference === "string" && release.merchant_order_reference !== evt.data.merchant_order_reference) ||
+        (typeof evt.data.payment_reference === "string" && release.payment_reference !== evt.data.payment_reference) ||
+        !release.payment_reference ||
+        !Number.isSafeInteger(release.vendor_payment_amount) ||
+        (release.vendor_payment_amount ?? 0) <= 0 ||
+        (typeof evt.data.vendor_payment_amount === "number" && release.vendor_payment_amount !== evt.data.vendor_payment_amount) ||
+        (typeof evt.data.currency === "string" && release.currency !== evt.data.currency)
+      ) {
+        throw new ArafUnavailableError("webhook rejected: release does not match the authoritative sandbox release record");
+      }
+      settlement = {
+        reference: release.payment_reference,
+        amountMinor: release.vendor_payment_amount!,
+        currency: release.currency ?? "NGN",
+      };
+    }
     const event: ArafWebhookEvent = {
       eventId: evt.event_id,
       externalSessionId: evt.data.application_reference,

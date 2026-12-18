@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { describeError, type Quote } from "@/lib/cart-shared";
 import type { ProviderId } from "@/lib/payments/types";
+import { ArafAccountLinks } from "@/components/store/araf-account-links";
 
 type Zone = { id: string; name: string; state: string; cities: string[] | null; fee_minor: number; free_delivery_threshold_minor: number | null; min_order_minor: number | null; lead_days: number; same_day_available: boolean; same_day_cutoff: string | null };
 type Slot = { id: string; zone_id: string | null; label: string; start_time: string; end_time: string; days_of_week: number[]; cutoff_minutes: number };
@@ -39,15 +40,11 @@ const schema = z
     pickup_location_id: z.string().optional(),
     instructions: z.string().max(500).optional(),
     payment_method: z.string().min(1, "Choose a payment method"),
-    araf_bvn: z.string().optional(),
     save_address: z.boolean().optional(),
     marketing_consent: z.boolean().optional(),
     accept_terms: z.boolean().refine((v) => v, "Please accept the terms to continue"),
   })
   .superRefine((v, ctx) => {
-    if (v.payment_method === "araf" && !/^\d{11}$/.test(v.araf_bvn ?? "")) {
-      ctx.addIssue({ code: "custom", path: ["araf_bvn"], message: "Enter an 11-digit ARAF sandbox test BVN" });
-    }
     if (v.method === "delivery") {
       if (!v.zone_id) ctx.addIssue({ code: "custom", path: ["zone_id"], message: "Choose your delivery area" });
       if (!v.street || v.street.trim().length < 3) ctx.addIssue({ code: "custom", path: ["street"], message: "Enter your street address" });
@@ -107,7 +104,6 @@ export function CheckoutForm(props: {
       pickup_location_id: pickups[0]?.id ?? "",
       instructions: "",
       payment_method: payments[0]?.id ?? "",
-      araf_bvn: "",
       save_address: false,
       marketing_consent: false,
       accept_terms: false,
@@ -177,7 +173,6 @@ export function CheckoutForm(props: {
             ? { method: "delivery", zone_id: v.zone_id!, delivery_date: v.delivery_date || null, slot_id: v.slot_id || null, address: { street: v.street!, city: v.city!, state: v.state!, landmark: v.landmark }, instructions: v.instructions }
             : { method: "pickup", pickup_location_id: v.pickup_location_id!, instructions: v.instructions },
         payment_method: v.payment_method as ProviderId,
-        araf_bvn: v.payment_method === "araf" ? v.araf_bvn : undefined,
         save_address: v.save_address,
         marketing_consent: v.marketing_consent,
         accept_terms: true,
@@ -325,12 +320,13 @@ export function CheckoutForm(props: {
           )}
           {paymentMethod === "araf" && (
             <div className="mt-4 space-y-4">
-              <Field label="ARAF sandbox test BVN" htmlFor="araf_bvn" error={err("araf_bvn")} hint="Sandbox only; real BVNs are rejected. Example: 22200000001 (use DOB 1990-04-12 in ARAF checkout).">
-                <Input id="araf_bvn" type="password" inputMode="numeric" autoComplete="off" maxLength={11} placeholder="11-digit synthetic BVN" {...register("araf_bvn")} {...aria("araf_bvn")} />
-              </Field>
               <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
-                <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
+                <div className="space-y-2">
+                  <p>Continue to the Pay with ARAF customer portal to choose whether to sign in or create an account. After that, return here and place your order to continue to ARAF’s secure payment flow. ARAF handles identity verification there. Never enter your BVN or one-time code on Dear & Daily.</p>
+                  <ArafAccountLinks />
+                  <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
+                </div>
               </div>
             </div>
           )}
