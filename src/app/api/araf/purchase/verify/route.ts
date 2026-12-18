@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = createAdminClient();
-    let tokenToVerify = token;
+    const tokenToVerify = token;
     if (!tokenToVerify && orderRef) {
       const { data: row } = await db
         .from("araf_purchase_handoff_tokens")
