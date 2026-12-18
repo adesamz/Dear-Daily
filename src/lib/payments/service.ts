@@ -180,6 +180,8 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     : { data: [] as { id: string; slug: string }[] };
   const categorySlug = new Map((categories ?? []).map((c) => [c.id, c.slug]));
   const vendorReference = env().ARAF_VENDOR_REFERENCE;
+  const { data: orderOwner2 } = await db.from("orders").select("user_id").eq("id", order.id).maybeSingle();
+  const ddCustomerRef = orderOwner2?.user_id ? createHash("sha256").update("dd-customer:" + orderOwner2.user_id).digest("hex") : undefined;
   const created = await client.createSession({
     sessionId: session.id,
     orderNumber: order.order_number,
@@ -204,10 +206,14 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
 
   // Signed purchase handoff token (server-generated amount/order ref). Optional when keys are not configured.
   try {
+    const { data: orderOwner } = await db.from("orders").select("user_id").eq("id", order.id).maybeSingle();
+    const customerRef = orderOwner?.user_id ? createHash("sha256").update("dd-customer:" + orderOwner.user_id).digest("hex") : "";
+    if (!customerRef) throw new Error("missing_customer_ref");
     const signed = signPurchaseHandoff({
       iss: process.env.DD_ARAF_HANDOFF_ISSUER ?? "dear-daily",
       aud: process.env.DD_ARAF_HANDOFF_AUDIENCE ?? "pay-with-araf",
       merchant_id: process.env.ARAF_MERCHANT_ID ?? "dear-daily",
+      customer_ref: customerRef,
       order_reference: order.order_number,
       amount_kobo: payment.amount_minor,
       currency: "NGN",

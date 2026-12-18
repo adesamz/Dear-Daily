@@ -10,12 +10,15 @@ export async function GET(request: NextRequest) {
   const order = request.nextUrl.searchParams.get("order_reference");
   if (!order) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   const db = createAdminClient();
-  const { data } = await db.from("orders").select("id,order_number,total_minor,currency,status").eq("order_number", order).maybeSingle();
+  const { data } = await db.from("orders").select("id,order_number,total_minor,currency,status,user_id").eq("order_number", order).maybeSingle();
   if (!data) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const customerRef = data.user_id ? createHash("sha256").update("dd-customer:" + data.user_id).digest("hex") : "";
+  if (!customerRef) return NextResponse.json({ error: "missing_customer_ref" }, { status: 400 });
   const { token, payload } = signPurchaseHandoff({
     iss: process.env.DD_ARAF_HANDOFF_ISSUER ?? "dear-daily",
     aud: process.env.DD_ARAF_HANDOFF_AUDIENCE ?? "pay-with-araf",
     merchant_id: process.env.ARAF_MERCHANT_ID ?? "dear-daily",
+    customer_ref: customerRef,
     order_reference: data.order_number,
     amount_kobo: data.total_minor,
     currency: "NGN",

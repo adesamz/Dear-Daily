@@ -15,6 +15,9 @@ export async function POST(request: NextRequest) {
   // token-based verify is allowed with valid signature; order_reference lookup requires server secret
   if (!token && !orderRef) return NextResponse.json({ ok: false, error: "invalid_request" }, { status: 400 });
   if (orderRef && (!expected || !secret || secret !== expected)) return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  if (body.consume && process.env.DD_ARAF_ALLOW_CONSUME !== "true") {
+    return NextResponse.json({ ok: false, error: "consume_disabled_use_araf_authoritative_consume" }, { status: 403 });
+  }
 
   try {
     const db = createAdminClient();

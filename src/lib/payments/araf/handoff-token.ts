@@ -6,6 +6,7 @@ export type PurchaseHandoffClaims = {
   iss: string;
   aud: string;
   merchant_id: string;
+  customer_ref: string;
   order_reference: string;
   amount_kobo: number;
   currency: "NGN";
@@ -40,6 +41,7 @@ export function signPurchaseHandoff(claims: Omit<PurchaseHandoffClaims, "iat" | 
     iss: claims.iss,
     aud: claims.aud,
     merchant_id: claims.merchant_id,
+    customer_ref: claims.customer_ref,
     order_reference: claims.order_reference,
     amount_kobo: claims.amount_kobo,
     currency: "NGN",
@@ -59,7 +61,7 @@ export function verifyPurchaseHandoff(token: string): PurchaseHandoffClaims {
   if (!ok) throw new Error("invalid_signature");
   const payload = JSON.parse(unb64url(body).toString("utf8")) as PurchaseHandoffClaims;
   const now = Math.floor(Date.now() / 1000);
-  if (!payload.order_reference || !payload.merchant_id || !payload.transaction_id) throw new Error("invalid_claims");
+  if (!payload.order_reference || !payload.merchant_id || !payload.transaction_id || !payload.customer_ref) throw new Error("invalid_claims");
   if (payload.currency !== "NGN" || !Number.isInteger(payload.amount_kobo) || payload.amount_kobo <= 0) throw new Error("invalid_claims");
   if (typeof payload.exp !== "number" || now > payload.exp) throw new Error("expired");
   if (typeof payload.iat !== "number" || payload.iat > now + 60) throw new Error("invalid_iat");
