@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { myOrders } from "@/lib/account";
+import { arafHandoffConfig } from "@/lib/araf-handoff";
 import { createClient } from "@/lib/supabase/server";
 import { OrderList } from "@/components/account/order-list";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,14 @@ export default async function AccountHome() {
         <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-2xl text-plum">Recent orders</h2><Link href="/account/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-plum">All orders <ArrowRight className="size-4" /></Link></div>
         <OrderList orders={orders} />
       </section>
+      {arafHandoffConfig() && (
+        <section className="rounded-[1.5rem] bg-blush/60 p-6">
+          <h2 className="font-display text-xl text-plum">Pay with ARAF</h2>
+          <p className="mt-1 text-sm">Open your ARAF portal with this same account. No second password to create.</p>
+          {/* Plain anchor, not <Link>: prefetching would mint a token on every page view. */}
+          <Button asChild variant="outline" className="mt-3"><a href="/api/araf/handoff">Open ARAF portal <ArrowRight /></a></Button>
+        </section>
+      )}
       <section className="rounded-[1.5rem] bg-pistachio/60 p-6">
         <h2 className="font-display text-xl text-plum">Subscriptions</h2>
         <p className="mt-1 text-sm">{subs ? `You have ${subs} active subscription${subs > 1 ? "s" : ""}.` : "Never run out — set up a regular delivery."}</p>

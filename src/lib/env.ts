@@ -26,6 +26,9 @@ const schema = z.object({
   ARAF_WEBHOOK_SECRET: z.string().optional(),
   ARAF_RETURN_URL: z.string().optional(),
   ARAF_CANCEL_URL: z.string().optional(),
+  // Single sign-on into the Pay with ARAF customer portal (see src/lib/araf-handoff.ts).
+  ARAF_PORTAL_URL: z.string().url().optional().or(z.literal("")),
+  ARAF_HANDOFF_SECRET: z.string().min(32).optional().or(z.literal("")),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   TERMII_API_KEY: z.string().optional(),
