@@ -25,14 +25,12 @@ function unb64url(input: string) {
 function getPrivateKey() {
   const pem = process.env.DD_ARAF_HANDOFF_PRIVATE_KEY;
   if (!pem) throw new Error("DD_ARAF_HANDOFF_PRIVATE_KEY is not configured");
-  return createPrivateKey(pem.replace(/\n/g, "
-"));
+  return createPrivateKey(pem.replace(/\\n/g, "\n"));
 }
 function getPublicKey() {
   const pem = process.env.DD_ARAF_HANDOFF_PUBLIC_KEY || process.env.ARAF_DD_HANDOFF_PUBLIC_KEY;
   if (!pem) throw new Error("DD_ARAF_HANDOFF_PUBLIC_KEY is not configured");
-  return createPublicKey(pem.replace(/\n/g, "
-"));
+  return createPublicKey(pem.replace(/\\n/g, "\n"));
 }
 
 export function signPurchaseHandoff(claims: Omit<PurchaseHandoffClaims, "iat" | "exp"> & { ttlSeconds?: number }) {
