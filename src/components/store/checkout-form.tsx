@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Lock, Truck, Store, Info } from "lucide-react";
 import { placeOrderAction, quoteCheckoutAction } from "@/app/actions/checkout";
+import { openArafPanel } from "@/lib/payments/araf/panel";
 import { useCart } from "./cart-context";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -188,7 +189,12 @@ export function CheckoutForm(props: {
         return;
       }
       await refresh();
-      // Redirect to the payment provider (Pay with ARAF returns a real checkout_url in sandbox/live).
+      // Pay with ARAF opens in a panel on this page (falls back to a redirect); other providers redirect.
+      if (res.returnTo) {
+        await openArafPanel(res.redirect, res.returnTo);
+        setSubmitting(false);
+        return;
+      }
       window.location.assign(res.redirect);
     } catch {
       setServerError("Something went wrong. Your card has not been charged. Please try again.");
@@ -323,7 +329,7 @@ export function CheckoutForm(props: {
               <div className="flex gap-3 rounded-2xl bg-pistachio/50 p-4 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-plum" aria-hidden />
                 <div className="space-y-2">
-                  <p>Place your order and you&apos;ll go straight to Pay with ARAF, already signed in with your Dear &amp; Daily account. Your cart goes with you. Never enter your BVN or one-time code on Dear &amp; Daily.</p>
+                  <p>Place your order and Pay with ARAF opens right here, in its secure panel, already signed in with your Dear &amp; Daily account. Your cart goes with you. Enter your BVN only inside the Pay with ARAF panel — never in Dear &amp; Daily&apos;s own forms.</p>
                   <p>{araf.disclosure || "Pay with ARAF is provided by ARAF, subject to its eligibility checks and terms. Approval is not guaranteed. Your order is confirmed only after ARAF settles the payment."}</p>
                 </div>
               </div>

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { retryPaymentAction, uploadReceiptAction } from "@/app/actions/checkout";
 import { Button } from "@/components/ui/button";
+import { openArafPanel } from "@/lib/payments/araf/panel";
 import type { ProviderId } from "@/lib/payments/types";
 
 export function RetryPayment({ orderNumber, token, methods, current }: { orderNumber: string; token: string; methods: { id: ProviderId; name: string; disabledReason?: string }[]; current: string }) {
@@ -13,7 +14,10 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
     setBusy(id);
     setError(null);
     const res = await retryPaymentAction(orderNumber, token, id);
-    if (res.ok && res.redirect) window.location.assign(res.redirect);
+    if (res.ok && res.redirect && res.returnTo) {
+      await openArafPanel(res.redirect, res.returnTo);
+      setBusy(null);
+    } else if (res.ok && res.redirect) window.location.assign(res.redirect);
     else {
       setError(res.error ?? "Couldn't start payment.");
       setBusy(null);
@@ -24,7 +28,7 @@ export function RetryPayment({ orderNumber, token, methods, current }: { orderNu
     <div className="space-y-3">
       {methods.some((m) => m.id === "araf") && (
         <p className="text-xs text-ink-muted">
-          Continue to Pay with ARAF: you go straight there, signed in with your Dear &amp; Daily account, with this order&apos;s cart.
+          Continue with Pay with ARAF: it opens right here on Dear &amp; Daily, signed in with your Dear &amp; Daily account, with this order&apos;s cart.
         </p>
       )}
       <div className="flex flex-wrap gap-3">

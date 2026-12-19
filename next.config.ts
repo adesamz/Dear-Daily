@@ -11,10 +11,22 @@ const supabaseHost = (() => {
   }
 })();
 
-// Content-Security-Policy. Payment providers redirect off-site (no embedded third-party scripts on our pages).
+// Pay with ARAF embedded checkout: the only outside origin allowed to supply a script and a frame (its panel SDK
+// and its checkout). Taken from ARAF_CHECKOUT_BASE_URL at build time; https only.
+const arafOrigin = (() => {
+  try {
+    const u = new URL(process.env.ARAF_CHECKOUT_BASE_URL ?? "");
+    return u.protocol === "https:" || (isDev && u.hostname === "localhost") ? u.origin : "";
+  } catch {
+    return "";
+  }
+})();
+
+// Content-Security-Policy. Card providers redirect off-site; Pay with ARAF opens in its own sandboxed panel.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${arafOrigin ? ` ${arafOrigin}` : ""}`,
+  `frame-src 'self'${arafOrigin ? ` ${arafOrigin}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob:${supabaseHost ? ` https://${supabaseHost} http://${supabaseHost}` : ""}`,
   "font-src 'self'",

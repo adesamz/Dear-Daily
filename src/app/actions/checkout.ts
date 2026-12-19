@@ -91,7 +91,7 @@ function messageFor(raw: string) {
 }
 
 export type PlaceOrderResult =
-  | { ok: true; redirect: string; orderNumber: string }
+  | { ok: true; redirect: string; orderNumber: string; /** Pay with ARAF only: the order page to show once the embedded panel closes. */ returnTo?: string }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
 export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrderResult> {
@@ -172,13 +172,16 @@ export async function placeOrderAction(input: CheckoutInput): Promise<PlaceOrder
 
   const paymentPage = `/checkout/payment?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}`;
   const result = await startPayment(order.order_id, data.payment_method as ProviderId);
-  if (result.kind === "redirect") return { ok: true, redirect: result.url, orderNumber: order.order_number };
+  if (result.kind === "redirect") {
+    const returnTo = data.payment_method === "araf" ? `/checkout/confirmation?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}` : undefined;
+    return { ok: true, redirect: result.url, orderNumber: order.order_number, returnTo };
+  }
   // Instructions (bank transfer) or a provider error: the payment page shows details and retry options.
   return { ok: true, redirect: result.kind === "error" ? `${paymentPage}&error=${encodeURIComponent(result.message)}` : paymentPage, orderNumber: order.order_number };
 }
 
 /** Retry / switch payment method for an unpaid order (requires the tracking token). */
-export async function retryPaymentAction(orderNumber: string, token: string, provider: ProviderId): Promise<{ ok: boolean; redirect?: string; error?: string }> {
+export async function retryPaymentAction(orderNumber: string, token: string, provider: ProviderId): Promise<{ ok: boolean; redirect?: string; returnTo?: string; error?: string }> {
   try {
     await enforceRateLimit("retry-payment", 10, 10 * 60_000);
   } catch (e) {
@@ -193,7 +196,8 @@ export async function retryPaymentAction(orderNumber: string, token: string, pro
   const result = await startPayment(order.id, provider);
   if (result.kind === "error") return { ok: false, error: result.message };
   const page = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
-  return { ok: true, redirect: result.kind === "redirect" ? result.url : page };
+  const returnTo = provider === "araf" && result.kind === "redirect" ? `/checkout/confirmation?order=${encodeURIComponent(order.order_number)}&t=${order.tracking_token}` : undefined;
+  return { ok: true, redirect: result.kind === "redirect" ? result.url : page, returnTo };
 }
 
 const RECEIPT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
