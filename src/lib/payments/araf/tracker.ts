@@ -31,6 +31,25 @@ const STAGE: Record<ArafStatus, ArafTrackerStage | null> = {
   reversed: "FAILED",
 };
 
+/**
+ * Short label for order lists: "Awaiting Pay with ARAF · <stage>" until Pay with ARAF decides, then its result
+ * (null: nothing to show yet).
+ */
+export function arafListLabel(status: string | null | undefined): { label: string; tone: "warning" | "sage" | "danger" } | null {
+  const stage = arafTrackerStage(status);
+  if (!stage) return null;
+  const name = ARAF_TRACKER_STAGES.find((s) => s.stage === stage)?.label ?? stage;
+  if (stage === "SUBMITTED" || stage === "PENDING_APPROVAL") return { label: `Awaiting Pay with ARAF · ${name}`, tone: "warning" };
+  return { label: `Pay with ARAF · ${name}`, tone: stage === "APPROVED" ? "sage" : "danger" };
+}
+
+/** An order's Pay with ARAF status: its newest session that Pay with ARAF actually created (past "initiated"). */
+export function latestArafStatus(sessions: ReadonlyArray<{ status: string; created_at: string }> | null | undefined): string | null {
+  const created = (sessions ?? []).filter((s) => s.status !== "initiated");
+  if (!created.length) return null;
+  return created.reduce((a, b) => (b.created_at > a.created_at ? b : a)).status;
+}
+
 /** Which tracker stage a Dear & Daily ARAF session status is at (null: nothing to show yet). */
 export function arafTrackerStage(status: string | null | undefined): ArafTrackerStage | null {
   if (!status || !(status in STAGE)) return null;

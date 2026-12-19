@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/common/status-badge";
+import { ArafStageBadge } from "@/components/common/araf-stage-badge";
 import type { OrderRow } from "@/lib/account";
 
 export function OrderList({ orders }: { orders: OrderRow[] }) {
@@ -21,7 +22,7 @@ export function OrderList({ orders }: { orders: OrderRow[] }) {
               <p className="font-semibold text-plum">{o.order_number}</p>
               <p className="text-sm text-ink-muted">{formatDate(o.placed_at)} · {o.order_items.reduce((n, i) => n + i.quantity, 0)} items</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2"><StatusBadge status={o.payment_status} /><StatusBadge status={o.fulfilment_status} /></div>
+            <div className="flex flex-wrap items-center gap-2"><ArafStageBadge status={o.araf_status} /><StatusBadge status={o.payment_status} /><StatusBadge status={o.fulfilment_status} /></div>
             <p className="w-24 text-right font-semibold tabular-nums">{formatMoney(o.total_minor)}</p>
           </Link>
         </li>

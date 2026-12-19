@@ -36,7 +36,7 @@ async function Body({ searchParams }: { searchParams: Promise<SP> }) {
   const paymentUrl = `/checkout/payment?order=${order.order_number}&t=${order.tracking_token}`;
   // Pay with ARAF status for this order (the order itself is already authorised above).
   const arafStatus = order.payment_method === "araf"
-    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", order.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
+    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", order.id).neq("status", "initiated").order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
     : null;
 
   return (

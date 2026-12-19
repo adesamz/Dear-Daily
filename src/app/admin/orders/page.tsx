@@ -4,6 +4,8 @@ import { formatMoney } from "@/lib/money";
 import { formatDateTime, humanize } from "@/lib/utils";
 import { PageHeader, Table, Td, FilterBar } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/common/status-badge";
+import { ArafStageBadge } from "@/components/common/araf-stage-badge";
+import { latestArafStatus } from "@/lib/payments/araf/tracker";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Orders" };
@@ -18,11 +20,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const status = one(sp.status);
   const payment = one(sp.payment);
   const env = one(sp.env) ?? "all";
-  let query = sb.from("orders").select("id, order_number, placed_at, full_name, email, total_minor, payment_status, fulfilment_status, payment_method, fulfilment_method, delivery_date, environment, requires_attention", { count: "exact" });
+  let query = sb.from("orders").select("id, order_number, placed_at, full_name, email, total_minor, payment_status, fulfilment_status, payment_method, fulfilment_method, delivery_date, environment, requires_attention, araf_checkout_sessions(status, created_at)", { count: "exact" });
   if (q) query = query.or(`order_number.ilike.%${q}%,email.ilike.%${q}%,full_name.ilike.%${q}%,phone.ilike.%${q}%`);
   if (status === "to_fulfil") query = query.in("fulfilment_status", ["payment_confirmed", "preparing", "packed", "ready_for_pickup", "ready_for_dispatch"]);
   else if (status) query = query.eq("fulfilment_status", status);
   if (payment === "unpaid") query = query.in("payment_status", ["unpaid", "pending"]);
+  else if (payment === "araf_awaiting") query = query.eq("payment_method", "araf").in("payment_status", ["unpaid", "pending"]);
   else if (payment) query = query.eq("payment_status", payment);
   if (env !== "all") query = query.eq("environment", env);
   if (one(sp.attention)) query = query.eq("requires_attention", true);
@@ -34,7 +37,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       <FilterBar>
         <input name="q" defaultValue={one(sp.q)} placeholder="Order no., name, email, phone" className="field !w-72 !py-2 text-sm" aria-label="Search orders" />
         <select name="status" defaultValue={status ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Fulfilment status"><option value="">All statuses</option><option value="to_fulfil">To fulfil</option>{FULFIL.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select>
-        <select name="payment" defaultValue={payment ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Payment status"><option value="">Any payment</option><option value="unpaid">Unpaid / pending</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+        <select name="payment" defaultValue={payment ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Payment status"><option value="">Any payment</option><option value="unpaid">Unpaid / pending</option><option value="araf_awaiting">Awaiting Pay with ARAF</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
         <select name="env" defaultValue={env} className="field !w-auto !py-2 text-sm" aria-label="Environment"><option value="all">Live + test</option><option value="live">Live</option><option value="test">Test</option></select>
         <Button type="submit" size="sm">Filter</Button>
       </FilterBar>
@@ -45,7 +48,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             <Td className="text-ink-muted">{formatDateTime(o.placed_at)}</Td>
             <Td><span className="block">{o.full_name}</span><span className="text-xs text-ink-muted">{o.email}</span></Td>
             <Td className="tabular-nums">{formatMoney(o.total_minor)}</Td>
-            <Td><StatusBadge status={o.payment_status} /><span className="ml-1 text-xs text-ink-muted">{humanize(o.payment_method)}</span></Td>
+            <Td><StatusBadge status={o.payment_status} /><span className="ml-1 text-xs text-ink-muted">{humanize(o.payment_method)}</span>{o.payment_method === "araf" && <span className="mt-1 block"><ArafStageBadge status={latestArafStatus(o.araf_checkout_sessions)} /></span>}</Td>
             <Td><StatusBadge status={o.fulfilment_status} /></Td>
             <Td>{o.requires_attention && <span className="text-xs font-semibold text-[var(--color-danger)]">Attention</span>}</Td>
           </tr>

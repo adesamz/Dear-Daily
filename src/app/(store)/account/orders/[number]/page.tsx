@@ -27,7 +27,7 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
   if (!o) notFound();
   // Pay with ARAF status (the order was loaded for this signed-in owner only; sessions are not customer-readable via RLS).
   const arafStatus = o.payment_method === "araf"
-    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", o.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
+    ? (await createAdminClient().from("araf_checkout_sessions").select("status").eq("order_id", o.id).neq("status", "initiated").order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.status ?? null
     : null;
   const { data: reviewed } = await sb.from("reviews").select("product_id").eq("user_id", viewer.id);
   const reviewedIds = new Set((reviewed ?? []).map((r) => r.product_id));

@@ -9,6 +9,7 @@ import { flutterwave } from "./flutterwave";
 import { bankTransfer } from "./bank-transfer";
 import { arafClient, arafAvailable, ArafUnavailableError } from "./araf";
 import { signPurchaseHandoff } from "./araf/handoff-token";
+import { arafCheckoutUrl } from "./araf/checkout-url";
 import { createHash } from "node:crypto";
 import {
   PaymentProviderError,
@@ -113,6 +114,12 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
     if (existing) return { kind: "instructions", reference: existing.reference };
   }
 
+  // Pay with ARAF allows one open checkout per order: send the customer back to it rather than starting another.
+  if (provider === "araf" && order.fulfilment_status === "pending_payment" && !PAID_STATUSES.has(order.payment_status)) {
+    const open = await openArafCheckout(orderId);
+    if (open) return { kind: "redirect", url: open.url, reference: open.reference };
+  }
+
   const reference = newReference(order.order_number);
   const { data: payment, error } = await db.rpc("create_payment", {
     p_order_id: orderId,
@@ -157,6 +164,11 @@ export async function startPayment(orderId: string, provider: ProviderId): Promi
       response: { message: (e as Error).message },
     });
     await db.rpc("fail_payment", { p_reference: reference, p_reason: "Initialisation failed", p_status: "abandoned" });
+    if (provider === "araf" && (e as Error).message.includes("DUPLICATE_CHECKOUT")) {
+      // Pay with ARAF already has an open checkout for this order: take the customer back to it.
+      const open = await openArafCheckout(orderId);
+      if (open) return { kind: "redirect", url: open.url, reference: open.reference };
+    }
     return {
       kind: "error",
       message: e instanceof ArafUnavailableError ? "Pay with ARAF is not available right now." : "We couldn't reach the payment provider. Please try again.",
@@ -237,7 +249,41 @@ async function startArafSession(order: OrderForPayment, payment: PaymentRecord, 
     logger.warn("araf.handoff_token_skipped", { order: order.order_number, error: (e as Error).message });
   }
   await db.rpc("araf_apply_status", { p_session_id: session.id, p_to: "application_pending", p_source: "system", p_data: {} });
-  return { kind: "redirect", url: created.checkoutUrl };
+  return { kind: "redirect", url: arafCheckoutUrl(created.checkoutUrl) };
+}
+
+const PAID_STATUSES = new Set(["paid", "partially_refunded", "refunded"]);
+/** Pay with ARAF statuses in which the customer can still continue the checkout. */
+const OPEN_ARAF_STATUSES = ["application_pending", "application_in_progress", "submitted", "under_review", "offer_available"];
+
+/**
+ * The order's open Pay with ARAF checkout, if there is one: the newest session that Pay with ARAF created, that is
+ * still in progress, not expired, and whose payment is still waiting. Anything unexpected: null, and the caller
+ * carries on as before.
+ */
+async function openArafCheckout(orderId: string): Promise<{ url: string; reference: string } | null> {
+  try {
+    const db = createAdminClient();
+    const { data: session } = await db
+      .from("araf_checkout_sessions")
+      .select("checkout_url, expires_at, payment_id")
+      .eq("order_id", orderId)
+      .eq("environment", arafClient().environment)
+      .not("checkout_url", "is", null)
+      .in("status", OPEN_ARAF_STATUSES)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!session?.checkout_url) return null;
+    if (session.expires_at && new Date(session.expires_at).getTime() <= Date.now()) return null;
+    const { data: payment } = await db.from("payments").select("reference, status").eq("id", session.payment_id).maybeSingle();
+    if (!payment || !["initiated", "pending"].includes(payment.status)) return null;
+    logger.info("araf.checkout_reopened", { reference: payment.reference });
+    return { url: arafCheckoutUrl(session.checkout_url), reference: payment.reference };
+  } catch (e) {
+    logger.warn("araf.checkout_reopen_skipped", { error: (e as Error).message });
+    return null;
+  }
 }
 
 export type VerifyOutcome = "confirmed" | "already_confirmed" | "failed" | "pending" | "amount_mismatch" | "duplicate_payment" | "not_found" | "error";
