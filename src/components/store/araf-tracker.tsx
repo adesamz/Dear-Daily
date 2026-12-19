@@ -1,7 +1,7 @@
 import { ARAF_TRACKER_STAGES, arafTrackerStage } from "@/lib/payments/araf/tracker";
 
 /**
- * Pay with ARAF status for an order: the five stages Pay with ARAF shows, with the current one in green and bold.
+ * Pay with ARAF status for an order: the three stages Pay with ARAF shows (Submitted, Approved, Failed), with the current one in green and bold.
  * Approval is not payment: the order is confirmed only once Pay with ARAF settles.
  */
 export function ArafTracker({ status }: { status: string | null | undefined }) {
@@ -10,7 +10,7 @@ export function ArafTracker({ status }: { status: string | null | undefined }) {
   return (
     <section aria-labelledby="araf-status" className="mt-6 rounded-2xl bg-cream-200/60 p-4">
       <h2 id="araf-status" className="text-sm font-semibold text-plum">Pay with ARAF status</h2>
-      <ol className="mt-3 grid gap-2 sm:grid-cols-5" aria-label="Pay with ARAF status">
+      <ol className="mt-3 grid gap-2 sm:grid-cols-3" aria-label="Pay with ARAF status">
         {ARAF_TRACKER_STAGES.map(({ stage, label }) => {
           const active = stage === current;
           return (

@@ -4,10 +4,10 @@ import { arafCheckoutUrl } from "@/lib/payments/araf/checkout-url";
 
 describe("Pay with ARAF stage in order lists", () => {
   it("says the order is awaiting Pay with ARAF until a decision, then shows the result", () => {
-    expect(arafListLabel("application_pending")).toEqual({ label: "Awaiting Pay with ARAF · Submitted", tone: "warning" });
-    expect(arafListLabel("under_review")?.label).toBe("Awaiting Pay with ARAF · Yet to be approved");
+    expect(arafListLabel("application_pending")).toEqual({ label: "Pay with ARAF · Submitted", tone: "warning" });
+    expect(arafListLabel("under_review")?.label).toBe("Pay with ARAF · Submitted");
     expect(arafListLabel("settled")).toEqual({ label: "Pay with ARAF · Approved", tone: "sage" });
-    expect(arafListLabel("declined")).toEqual({ label: "Pay with ARAF · Rejected", tone: "danger" });
+    expect(arafListLabel("declined")).toEqual({ label: "Pay with ARAF · Failed", tone: "danger" });
     expect(arafListLabel("expired")?.label).toBe("Pay with ARAF · Failed");
     expect(arafListLabel("initiated")).toBeNull();
     expect(arafListLabel(null)).toBeNull();

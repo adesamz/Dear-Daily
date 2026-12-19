@@ -37,7 +37,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       <FilterBar>
         <input name="q" defaultValue={one(sp.q)} placeholder="Order no., name, email, phone" className="field !w-72 !py-2 text-sm" aria-label="Search orders" />
         <select name="status" defaultValue={status ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Fulfilment status"><option value="">All statuses</option><option value="to_fulfil">To fulfil</option>{FULFIL.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select>
-        <select name="payment" defaultValue={payment ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Payment status"><option value="">Any payment</option><option value="unpaid">Unpaid / pending</option><option value="araf_awaiting">Awaiting Pay with ARAF</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+        <select name="payment" defaultValue={payment ?? ""} className="field !w-auto !py-2 text-sm" aria-label="Payment status"><option value="">Any payment</option><option value="unpaid">Unpaid / pending</option><option value="araf_awaiting">Pay with ARAF · Submitted</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
         <select name="env" defaultValue={env} className="field !w-auto !py-2 text-sm" aria-label="Environment"><option value="all">Live + test</option><option value="live">Live</option><option value="test">Test</option></select>
         <Button type="submit" size="sm">Filter</Button>
       </FilterBar>

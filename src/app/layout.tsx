@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, DM_Sans } from "next/font/google";
 import { Toaster } from "sonner";
+import { IdleSignOut } from "@/components/common/idle-sign-out";
 import { getSiteSettings } from "@/lib/catalogue";
 import { brandCssVariables } from "@/lib/brand";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en-NG" className={`${fraunces.variable} ${dmSans.variable}`} style={brandCssVariables(settings.brand?.colors)}>
       <body className="min-h-dvh antialiased">
         {children}
+        <IdleSignOut />
         <Toaster position="bottom-center" toastOptions={{ classNames: { toast: "!rounded-2xl !border-border !font-sans" } }} />
       </body>
     </html>

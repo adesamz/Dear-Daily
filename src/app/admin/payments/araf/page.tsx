@@ -6,6 +6,7 @@ import { arafAvailable, LIVE_ARAF_IMPLEMENTED } from "@/lib/payments/araf";
 import { env } from "@/lib/env";
 import { PageHeader, Panel, Table, Td, Stat } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/common/status-badge";
+import { ArafStageBadge } from "@/components/common/araf-stage-badge";
 import { ArafSettingsForm } from "@/app/admin/settings/sections";
 import { listArafSettlements, type ArafSettlement } from "@/lib/payments/araf/settlements";
 
@@ -43,16 +44,16 @@ export default async function ArafAdminPage({ searchParams }: PageProps<"/admin/
       </div>
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <Stat label="Sessions (last 100)" value={sessions.length} />
-        <Stat label="Submitted / in review / offer" value={by(["application_pending", "application_in_progress", "submitted", "under_review", "offer_available", "offer_accepted"])} />
-        <Stat label="Awaiting settlement" value={by(["settlement_pending"])} tone={by(["settlement_pending"]) ? "warning" : undefined} hint="Not paid — goods held" />
-        <Stat label="Settled" value={by(["settled"])} />
+        <Stat label="Submitted" value={by(["application_pending", "application_in_progress", "submitted", "under_review", "offer_available"])} />
+        <Stat label="Approved" value={by(["offer_accepted", "settlement_pending", "settled"])} hint={by(["settlement_pending"]) ? `${by(["settlement_pending"])} not paid yet — goods held` : "Goods ship only once settled"} tone={by(["settlement_pending"]) ? "warning" : undefined} />
+        <Stat label="Failed" value={by(["declined", "failed", "expired", "cancelled", "reversed"])} />
       </div>
       <Table head={["Order", "Session", "Status", "Order total", "Paid to vendor", "Created"]} empty="No ARAF sessions yet.">
         {sessions.map((s) => (
           <tr key={s.id}>
             <Td>{s.orders ? <Link href={`/admin/orders/${s.orders.id}`} className="font-semibold text-plum hover:underline">{s.orders.order_number}</Link> : "—"}{s.orders && <span className="block"><StatusBadge status={s.orders.payment_status} /></span>}</Td>
             <Td><span className="font-mono text-xs">{s.external_session_id ?? s.id.slice(0, 8)}</span><span className="block text-xs text-ink-muted">{s.environment}</span></Td>
-            <Td><StatusBadge status={s.status} />{s.decision_at && <span className="block text-xs text-ink-muted">decided {formatDateTime(s.decision_at)}</span>}</Td>
+            <Td><ArafStageBadge status={s.status} /><span className="block text-xs text-ink-muted">{humanize(s.status)}</span>{s.decision_at && <span className="block text-xs text-ink-muted">decided {formatDateTime(s.decision_at)}</span>}</Td>
             <Td className="tabular-nums">{s.orders ? formatMoney(s.orders.total_minor) : "—"}</Td>
             <Td className="text-xs">{s.settlement_amount_minor != null ? <>{formatMoney(s.settlement_amount_minor)}<span className="block text-ink-muted">{s.settlement_reference} · {formatDateTime(s.settled_at)}</span></> : "—"}</Td>
             <Td className="text-ink-muted">{formatDateTime(s.created_at)}</Td>

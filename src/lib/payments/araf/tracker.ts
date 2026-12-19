@@ -1,16 +1,15 @@
 import type { ArafStatus } from "./types";
 
 /**
- * The five stages Pay with ARAF shows its customers, in the same order and wording, so Dear & Daily tells the
- * customer the same thing. Approved, Rejected and Failed are alternative outcomes.
+ * The three statuses Pay with ARAF shows its customers, in the same order and wording, so Dear & Daily tells the
+ * customer the same thing. "Yet to be approved" counts as Submitted and "Rejected" as Failed.
+ * Approved and Failed are alternative outcomes.
  */
-export type ArafTrackerStage = "SUBMITTED" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "FAILED";
+export type ArafTrackerStage = "SUBMITTED" | "APPROVED" | "FAILED";
 
 export const ARAF_TRACKER_STAGES: ReadonlyArray<{ stage: ArafTrackerStage; label: string }> = [
   { stage: "SUBMITTED", label: "Submitted" },
-  { stage: "PENDING_APPROVAL", label: "Yet to be approved" },
   { stage: "APPROVED", label: "Approved" },
-  { stage: "REJECTED", label: "Rejected" },
   { stage: "FAILED", label: "Failed" },
 ];
 
@@ -19,28 +18,24 @@ const STAGE: Record<ArafStatus, ArafTrackerStage | null> = {
   application_pending: "SUBMITTED", // the order was handed to Pay with ARAF
   application_in_progress: "SUBMITTED",
   submitted: "SUBMITTED",
-  under_review: "PENDING_APPROVAL",
-  offer_available: "PENDING_APPROVAL",
+  under_review: "SUBMITTED", // yet to be approved
+  offer_available: "SUBMITTED",
   offer_accepted: "APPROVED",
   settlement_pending: "APPROVED",
   settled: "APPROVED",
-  declined: "REJECTED",
+  declined: "FAILED", // not approved
   failed: "FAILED",
   expired: "FAILED",
   cancelled: "FAILED",
   reversed: "FAILED",
 };
 
-/**
- * Short label for order lists: "Awaiting Pay with ARAF · <stage>" until Pay with ARAF decides, then its result
- * (null: nothing to show yet).
- */
+/** Short label for order lists: "Pay with ARAF · Submitted | Approved | Failed" (null: nothing to show yet). */
 export function arafListLabel(status: string | null | undefined): { label: string; tone: "warning" | "sage" | "danger" } | null {
   const stage = arafTrackerStage(status);
   if (!stage) return null;
   const name = ARAF_TRACKER_STAGES.find((s) => s.stage === stage)?.label ?? stage;
-  if (stage === "SUBMITTED" || stage === "PENDING_APPROVAL") return { label: `Awaiting Pay with ARAF · ${name}`, tone: "warning" };
-  return { label: `Pay with ARAF · ${name}`, tone: stage === "APPROVED" ? "sage" : "danger" };
+  return { label: `Pay with ARAF · ${name}`, tone: stage === "SUBMITTED" ? "warning" : stage === "APPROVED" ? "sage" : "danger" };
 }
 
 /** An order's Pay with ARAF status: its newest session that Pay with ARAF actually created (past "initiated"). */
