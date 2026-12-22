@@ -61,6 +61,18 @@ d("ARAF (§32: verified settlement updates payment status)", () => {
     expect(await order(o.order_id)).toMatchObject({ payment_status: "paid", fulfilment_status: "payment_confirmed" });
   });
 
+  it("the full Pay with ARAF journey, in the order its events arrive, ends paid", async () => {
+    const { order: o, session } = await arafOrder();
+    // created → eligible → submitted → under review → approved → booked → payment pending → payment confirmed
+    for (const st of ["application_pending", "offer_available", "submitted", "under_review", "offer_accepted", "offer_accepted", "settlement_pending", "settlement_pending"]) {
+      expect((await send(session.external_session_id, st)).status, st).toBe(200);
+    }
+    expect((await order(o.order_id)).payment_status).not.toBe("paid");
+    const res = await send(session.external_session_id, "settled", { settlement: { reference: `SET-${randomUUID().slice(0, 8)}`, amountMinor: o.total_minor, currency: "NGN" } });
+    expect(res.status).toBe(200);
+    expect(await order(o.order_id)).toMatchObject({ payment_status: "paid", fulfilment_status: "payment_confirmed" });
+  });
+
   it("a settlement for the wrong amount is not accepted as payment", async () => {
     const { order: o, session } = await arafOrder();
     for (const st of ["application_in_progress", "offer_available", "offer_accepted"]) await send(session.external_session_id, st);
